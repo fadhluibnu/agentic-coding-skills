@@ -1,0 +1,18 @@
+{
+  "name": "agentic-coding-skills",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A field-tested workflow for AI coding agents: define and plan before you build, verify before you call it done. Skills for interviewing, spec, constraints, live test scenarios, task planning, tiered review, and incremental build.",
+  "license": "MIT",
+  "author": "Fadhlu Ibnu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fadhluibnu/agentic-coding-skills.git"
+  },
+  "scripts": {
+    "validate": "node scripts/validate-skills.js && node scripts/validate-links.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

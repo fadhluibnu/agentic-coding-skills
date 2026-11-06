@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "agentic-coding-skills",
+  "description": "A field-tested workflow for AI coding agents: define and plan before you build.",
+  "owner": {
+    "name": "Fadhlu Ibnu",
+    "url": "https://github.com/fadhluibnu"
+  },
+  "plugins": [
+    {
+      "name": "agentic-coding-skills",
+      "version": "0.1.0",
+      "source": "./",
+      "description": "21 skills for Define & Planning and Build & Verify: interview, spec, constraints, live test scenario, task plan, tiered review, and incremental build — one saved file per stage, resumable across sessions.",
+      "homepage": "https://github.com/fadhluibnu/agentic-coding-skills",
+      "license": "MIT",
+      "keywords": ["skills", "agents", "planning", "spec", "workflow", "tdd", "code-review", "test-scenario"]
+    }
+  ]
+}
