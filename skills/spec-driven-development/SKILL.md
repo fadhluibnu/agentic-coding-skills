@@ -9,7 +9,7 @@ description: Writes a structured, numbered-criteria specification before any cod
 
 Write a structured specification before writing any code. The spec is the shared source of truth between you and the human — it defines what is being built, why, and how everyone will know it is done. Code without a spec is guessing.
 
-This is stage 3 of the `define-and-plan` chain. It owns **Specify** (and the scope check before it). Planning and task breakdown deliberately come *later*, after the quality bar and the live test scenario exist — see "Handoff".
+This is stage 3 of the `define-and-plan` chain. It owns **Specify** (and the scope check before it). Planning and task breakdown deliberately come *later*, after the quality bar and (on the `with-scenario` track) the live test scenario exist — see "Handoff".
 
 ## When to Use
 
@@ -32,7 +32,7 @@ This is stage 3 of the `define-and-plan` chain. It owns **Specify** (and the sco
 Do not advance until the current gate is passed by an explicit user yes.
 
 ```
-SCOPE CHECK ──→ SPECIFY ──→ (handoff) CONSTRAINTS ──→ TEST SCENARIO ──→ PLAN ──→ BUILD
+SCOPE CHECK ──→ SPECIFY ──→ (handoff) CONSTRAINTS ──→ [TEST SCENARIO] ──→ PLAN ──→ BUILD
       │            │
       ▼            ▼
     Human        Human
@@ -147,7 +147,7 @@ S2. [Specific, testable condition]
 [Anything unresolved. Mark each: blocks approval / does not block]
 ```
 
-**Number every success criterion (S1, S2, …).** Later stages trace to these ids: the test scenario proves them, and every task in the plan cites the ones it satisfies. A criterion that cannot be checked yes/no is not finished.
+**Number every success criterion (S1, S2, …).** Later stages trace to these ids: the test scenario (on the `with-scenario` track) or verification gates prove them, and every task in the plan cites the ones it satisfies. A criterion that cannot be checked yes/no is not finished.
 
 **Reframe vague instructions as success criteria:**
 
@@ -170,7 +170,7 @@ This lets you loop and problem-solve toward a clear goal instead of guessing wha
 Specify ends at an approved spec. In this chain, three things come next, in order:
 
 1. `constraint-driven-development` — the quality bar and its numbers
-2. `test-scenario` — the live scenario that will prove S1…Sn
+2. `test-scenario` — *(on the `with-scenario` track)* the live scenario that will prove S1…Sn
 3. `planning-and-task-breakdown` — components, order, risks, and tasks
 
 The plan comes last on purpose: tasks must already include the checks and the live test. If the user wants to jump to a plan from here, point out what the skipped stages would have added, then follow their call and record it in `STATUS.md`.

@@ -8,7 +8,7 @@
 npx skills add fadhluibnu/agentic-coding-skills
 ```
 
-> **Status: v0.1, Define & Planning dan Build & Verify** (21 skill). Skill rilis & ship direncanakan (lihat [Peta jalan](#peta-jalan)).
+> **Status: v0.1, Define & Planning dan Build & Verify** (23 skill). Skill rilis & ship direncanakan (lihat [Peta jalan](#peta-jalan)).
 > Dibangun di atas [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT), lihat [apa bedanya](#apa-bedanya-dengan-agent-skills).
 
 ## Kenapa ini ada
@@ -50,11 +50,17 @@ Di proyek Anda, katakan pada agen:
 
 > Pakai skill **define-and-plan**. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
 
-Agen menyepakati nama singkat untuk pekerjaan itu (*initiative*), lalu menjalani tahap-tahap di bawah, meminta persetujuan Anda di tiap tahap, dan menyimpan hasil kesepakatan. Anda bisa berhenti kapan saja dan lanjut nanti: *"Lanjutkan initiative `<nama>`."*
+Agen menyepakati nama singkat dan jalurnya (`with-scenario` atau `without-scenario`) untuk pekerjaan itu (*initiative*), lalu menjalani tahap-tahap di bawah, meminta persetujuan Anda di tiap tahap, dan menyimpan hasil kesepakatan. Untuk melewati skenario live sejak awal — misalnya refactor murni, library/CLI internal, atau pekerjaan tanpa environment live — langsung sebutkan:
+
+> Pakai skill **define-and-plan** tanpa test-scenario. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
+
+Anda bisa berhenti kapan saja dan lanjut nanti: *"Lanjutkan initiative `<nama>`."*
 
 Setelah rencana disetujui, minta ia membangun: *"Pakai skill **build-and-verify**."* (Lihat [Build & Verify](#build--verify).)
 
 ### Enam tahap
+
+Tersedia dua jalur yang dicatat di `STATUS.md`: **`with-scenario`** (6 tahap penuh) dan **`without-scenario`** (melewati tahap 5; `04-plan.md` tetap memakai nama berkasnya).
 
 | # | Skill | Menyimpan | Anda menyetujui |
 |---|---|---|---|
@@ -62,7 +68,7 @@ Setelah rencana disetujui, minta ia membangun: *"Pakai skill **build-and-verify*
 | 2 | [`idea-refine`](skills/idea-refine/SKILL.md) | `00-idea-refine.md` | arah, cakupan MVP, dan apa yang **tidak** dikerjakan |
 | 3 | [`spec-driven-development`](skills/spec-driven-development/SKILL.md) | `01-spec.md` | spec dengan kriteria sukses bernomor S1…Sn |
 | 4 | [`constraint-driven-development`](skills/constraint-driven-development/SKILL.md) | `02-constraints.md` | standar mutu: angka, alasan, perintah pemeriksa |
-| 5 | [`test-scenario`](skills/test-scenario/SKILL.md) | `03-test-scenario.md` | skenario live yang akan membuktikan S1…Sn |
+| 5 | [`test-scenario`](skills/test-scenario/SKILL.md) *(hanya `with-scenario`)* | `03-test-scenario.md` | skenario live yang akan membuktikan S1…Sn |
 | 6 | [`planning-and-task-breakdown`](skills/planning-and-task-breakdown/SKILL.md) | `04-plan.md` | daftar tugas, dengan tingkat tinjauan per tugas |
 
 Pengatur alurnya, [`define-and-plan`](skills/define-and-plan/SKILL.md), menjalankan semuanya berurutan dan memegang `STATUS.md`.
@@ -75,7 +81,7 @@ docs/initiatives/<initiative>/
 ├── 00-idea-refine.md     maksud terkonfirmasi + arah terpilih
 ├── 01-spec.md            tujuan, S1…Sn, perintah, batasan
 ├── 02-constraints.md     standar mutu, tiap angka dengan alasan dan perintahnya
-├── 03-test-scenario.md   langkah, hasil yang diharapkan, varian, hasil (diisi saat dijalankan)
+├── 03-test-scenario.md   langkah, hasil yang diharapkan, varian, hasil (hanya di jalur with-scenario)
 └── 04-plan.md            tugas, titik periksa, penelusuran ke S1…Sn
 ```
 
@@ -83,7 +89,7 @@ Ingin folder lain? Tambahkan baris seperti `Initiative artifacts: design/` di `A
 
 ## Build & Verify
 
-[`build-and-verify`](skills/build-and-verify/SKILL.md) mengambil `04-plan.md` yang sudah disetujui lalu mengerjakannya **satu tugas demi satu tugas**: membangun dalam irisan tipis yang diawali tes, menjalankan gerbang mutu, meninjau sesuai tingkat tugas itu, mencentangnya, dan berhenti di setiap titik periksa menunggu persetujuan Anda. Skill dimuat **menurut jenis pekerjaan yang sedang dikerjakan**, tidak sekaligus, dan progresnya dicatat di bagian *Build progress* pada `STATUS.md` yang sama. Di akhir, ia menjalankan skenario live dari tahap 5, menulis hasilnya, memperbaiki yang gagal, lalu menjalankan skenario yang sama lagi sebagai bukti.
+[`build-and-verify`](skills/build-and-verify/SKILL.md) mengambil `04-plan.md` yang sudah disetujui lalu mengerjakannya **satu tugas demi satu tugas**: membangun dalam irisan tipis yang diawali tes, menjalankan gerbang mutu, meninjau sesuai tingkat tugas itu, mencentangnya, dan berhenti di setiap titik periksa menunggu persetujuan Anda. Skill dimuat **menurut jenis pekerjaan yang sedang dikerjakan**, tidak sekaligus, dan progresnya dicatat di bagian *Build progress* pada `STATUS.md` yang sama. Di akhir, pada jalur `with-scenario`, ia menjalankan skenario live dari tahap 5, menulis hasilnya, memperbaiki yang gagal, lalu menjalankan skenario yang sama lagi sebagai bukti; pada jalur `without-scenario`, ia menjalankan seluruh gerbang verifikasi dari `02-constraints.md` dan memastikan penelusuran `S1…Sn`.
 
 | Skill | Dipakai untuk |
 |---|---|
@@ -95,6 +101,19 @@ Ingin folder lain? Tambahkan baris seperti `Initiative artifacts: design/` di `A
 | [`debugging-and-error-recovery`](skills/debugging-and-error-recovery/SKILL.md) | hanya saat ada yang benar-benar rusak |
 | [`code-review-and-quality`](skills/code-review-and-quality/SKILL.md) · [`doubt-driven-development`](skills/doubt-driven-development/SKILL.md) | meninjau; peninjau independen di Tingkat 2 |
 | [`code-simplification`](skills/code-simplification/SKILL.md) · [`security-and-hardening`](skills/security-and-hardening/SKILL.md) · [`performance-optimization`](skills/performance-optimization/SKILL.md) | saat pemicunya berlaku |
+
+### Varian Frontend (Tanpa Pengujian API)
+
+Untuk developer frontend yang menginginkan alur yang dioptimalkan khusus pengembangan UI tanpa mengubah skill asli `define-and-plan` dan `build-and-verify`, tersedia dua skill khusus:
+
+- **[`frontend-define-and-plan`](skills/frontend-define-and-plan/SKILL.md)** — mengoptimalkan Define & Planning untuk alur UI, state klien, aksesibilitas, dan kontrak API bertipe di frontend. Membaca kontrak API **hanya dari Postman Collection `.json` atau dokumentasi Markdown `.md`**, serta dilarang menguji atau memanggil API secara manual (mendukung jalur `with-scenario` maupun `without-scenario`).
+- **[`frontend-build-and-verify`](skills/frontend-build-and-verify/SKILL.md)** — membangun irisan UI satu tugas demi satu tugas dari rencana yang disetujui dan dokumentasi Postman `.json`/`.md`, dengan seluruh API di-mock/stub dan **tanpa pengujian API sama sekali**.
+
+Tiga parameter setup dicatat di `STATUS.md`: **`Type`** (`feature` atau `refactor`), **`Integration`** (`mock-only` untuk slicing UI dulu pakai mock data di balik abstraksi data yang rapi, atau `api-integrated` untuk wiring penuh dari dokumen `.json`/`.md` — atau kontrak kode eksisting pada refactor tanpa perubahan kontrak — dengan **nol mock data tertinggal** maupun data berpotensi dinamis yang di-hardcode di kode produksi), dan **`Track`** (`with-scenario` atau `without-scenario`). Parameter yang tidak disebutkan di prompt akan ditanyakan satu per satu lewat alat tanya terstruktur milik AI agent yang dipakai (atau teks biasa bila tidak tersedia).
+
+> Pakai skill **frontend-define-and-plan** (`feature`, `api-integrated`). Dokumentasi API ada di `docs/api.postman_collection.json`. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
+> Pakai skill **frontend-define-and-plan** (`feature`, `mock-only` — slicing UI pakai mock data dulu). Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
+> Pakai skill **frontend-define-and-plan** (`refactor`, `without-scenario`). Saya ingin refactor *&lt;komponen atau modul&gt;*.
 
 ### Tiga tingkat tinjauan
 

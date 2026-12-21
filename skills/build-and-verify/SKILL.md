@@ -26,7 +26,7 @@ It is a conductor, like `define-and-plan`. It does not replace the skills it rou
 
 ## Before the First Task
 
-1. **Read, in this order:** `STATUS.md`, `04-plan.md`, `02-constraints.md`, then `03-test-scenario.md`. Read the spec section a task cites when you reach that task — not the whole spec up front.
+1. **Read, in this order:** `STATUS.md`, `04-plan.md`, `02-constraints.md`, and—if `STATUS.md` shows `Track: with-scenario`—`03-test-scenario.md`. Read the spec section a task cites when you reach that task — not the whole spec up front.
 2. **Check the gates run.** Run the project's fast and task-level checks once on the untouched tree. A red start is a finding to report, not something to build on.
 3. **Settle the commit policy once.** Ask whether you commit per task, or the user commits themselves, and record the answer in `STATUS.md`. Never commit or push on your own initiative when the user prefers to do it. Never skip hooks.
 4. **Add the Build progress section** to `STATUS.md`:
@@ -43,7 +43,7 @@ Current task: <n>
 | 2 | Log in | 2b | in review | cycle 1 | 2 findings open |
 | 3 | Task list | 1 | not started | | |
 
-Scenario: not run · Findings: — · Cleanup: pending
+Scenario: not run · Findings: — · Cleanup: pending   <!-- or "Scenario: n/a (without-scenario track)" -->
 ```
 
 ## The Task Loop
@@ -88,9 +88,11 @@ Load by the kind of work, not all at once. A skill that isn't relevant to the ta
 
 When a screen or behavior is ready for the user's eyes, tell them **what is ready and what to look at** ("the settings page is ready; check the empty state and the error state after pressing Save twice"). Don't ask them to check something without saying what. Visual correctness is theirs to confirm; your part is gates green, console clean, and a screenshot of what you changed.
 
-## Finishing: Run the Live Scenario
+## Finishing: Final Verification
 
-When all tasks are done and their reviews closed:
+When all tasks are done and their reviews closed, follow the branch recorded in `STATUS.md`:
+
+### On the `with-scenario` track (live scenario)
 
 1. **Run `03-test-scenario.md` live**, step by step, with the `test-scenario` skill's rules (recording before acting, cleaning up after).
 2. **Write the results** into the Results section of that file: pass/fail, evidence, notes, the code state, and live calls used.
@@ -100,6 +102,13 @@ When all tasks are done and their reviews closed:
 6. **Clean up** the test data the scenario created.
 7. **Show traceability:** each success criterion S1…Sn → the task that built it → the scenario step that proved it.
 8. Set `Scenario: passed` and a final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
+
+### On the `without-scenario` track (gates and traceability)
+
+1. **Run the full verification checks** from `02-constraints.md` on the final tree.
+2. **Confirm every task's tier review is closed** and all acceptance criteria pass.
+3. **Show traceability:** each success criterion S1…Sn → the task that built it → the automated test or gate evidence that proved it.
+4. Keep `Scenario: n/a (without-scenario track)` and write the final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ## The Continuation Prompt
 
@@ -144,7 +153,7 @@ Ask me through the question tool, one question at a time.
 - [ ] The gates from `02-constraints.md` pass, and no bar was weakened (check the diff for suppressions, skipped tests, edited thresholds)
 - [ ] Every Tier 2 task had an independent review; every Tier 0–1 task had its checks
 - [ ] Every checkpoint was reported and approved before moving on
-- [ ] The live scenario ran, results and findings are written in `03-test-scenario.md`, fixes were re-verified by a second run, and test data was cleaned up
-- [ ] Every success criterion traces to a task and to scenario evidence
+- [ ] On `with-scenario`: the live scenario ran, results and findings are written in `03-test-scenario.md`, fixes were re-verified by a second run, and test data was cleaned up. On `without-scenario`: the full verification checks from `02-constraints.md` passed on the final tree
+- [ ] Every success criterion traces to a task and to scenario evidence (on `with-scenario`) or automated test/gate evidence (on `without-scenario`)
 - [ ] Commit policy was followed; nothing was released by you
 - [ ] `STATUS.md` ends at `Verified — ready for the user's release decision`

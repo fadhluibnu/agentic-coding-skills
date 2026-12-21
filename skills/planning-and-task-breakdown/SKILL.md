@@ -9,7 +9,7 @@ description: Breaks an approved spec into small, ordered, verifiable tasks with 
 
 Decompose work into small, verifiable tasks with explicit acceptance criteria. Good task breakdown is the difference between an agent that completes work reliably and one that produces a tangled mess. Every task should be small enough to implement, test, and verify in one focused session.
 
-This is stage 6 — the last stage of the `define-and-plan` chain. By now the intent, spec (with S-numbered criteria), quality bar, and live test scenario exist; **the plan is where all four become tasks.** Planning earlier than this means rewriting it.
+This is stage 6 — the last stage of the `define-and-plan` chain. By now the intent, spec (with S-numbered criteria), quality bar, and—on the `with-scenario` track—the live test scenario exist; **the plan is where all of them become tasks.** Planning earlier than this means rewriting it.
 
 ## When to Use
 
@@ -23,7 +23,7 @@ This is stage 6 — the last stage of the `define-and-plan` chain. By now the in
 
 ## Inputs and Output
 
-**Read first:** `STATUS.md`, then `00-idea-refine.md`, `01-spec.md` (and module specs), `02-constraints.md`, `03-test-scenario.md` in the initiative folder (see `define-and-plan`). If you are planning outside the chain, use the same folder rules so there is one place to look.
+**Read first:** `STATUS.md`, then `00-idea-refine.md`, `01-spec.md` (and module specs), `02-constraints.md`, and—only when `STATUS.md` shows `Track: with-scenario`—`03-test-scenario.md` in the initiative folder (see `define-and-plan`). If you are planning outside the chain, use the same folder rules so there is one place to look.
 
 **Output:** `04-plan.md` in the initiative folder, holding the plan and the task list together.
 
@@ -93,7 +93,8 @@ Each vertical slice delivers working, testable functionality.
 A plan that only covers the spec is missing tasks. Add them explicitly:
 
 - **From `02-constraints.md`:** installing each chosen tool, wiring the fast/task/full check scripts, the pointer line in the project's agent rules, and any floor-guard setup. These are changes to the project — they were deliberately held back until now.
-- **From `03-test-scenario.md`:** a final task, **"Run the live scenario, record results, fix findings, re-run"**, and a cleanup task for the test data.
+- **From `03-test-scenario.md` (`with-scenario` track):** a final task, **"Run the live scenario, record results, fix findings, re-run"**, and a cleanup task for the test data.
+- **When `Track: without-scenario`:** instead of a live scenario task, add a final task, **"Run full verification gates from `02-constraints.md` and confirm S1…Sn traceability"**.
 - **From the spec's Boundaries:** any "Ask first" action (new dependency, schema change, CI change) becomes a task flagged **Needs approval**, so it is not discovered mid-build.
 
 ### Step 5: Write tasks
@@ -105,7 +106,7 @@ Each task, whether in the markdown list or as a tracker item:
 
 **Description:** One paragraph on what this accomplishes.
 
-**Satisfies:** S2, S3  (spec success criteria; scenario steps 4–6)
+**Satisfies:** S2, S3  (spec success criteria; scenario steps 4–6 on `with-scenario`, or verifying test/gate on `without-scenario`)
 
 **Acceptance criteria:**
 - [ ] [Specific, testable condition]
@@ -180,7 +181,7 @@ If a task is L or larger, break it down. An agent performs best on S and M tasks
 ```markdown
 # Implementation Plan: [Feature/Project Name]
 
-Initiative: <slug> · Spec: 01-spec.md · Bar: 02-constraints.md · Scenario: 03-test-scenario.md
+Initiative: <slug> · Track: <with-scenario | without-scenario> · Spec: 01-spec.md · Bar: 02-constraints.md · Scenario: <03-test-scenario.md | n/a (without-scenario track)>
 
 ## Overview
 [One paragraph]
@@ -204,18 +205,22 @@ Initiative: <slug> · Spec: 01-spec.md · Bar: 02-constraints.md · Scenario: 03
 - [ ] End-to-end flow works
 
 ### Phase 3: Verify & Polish
+<!-- with-scenario track -->
 - [ ] Task N: Run the live scenario, record results, fix, re-run — tier 1
 - [ ] Task N+1: Clean up test data
+<!-- without-scenario track (use instead of Tasks N and N+1 above) -->
+- [ ] Task N: Run full verification gates from 02-constraints.md and confirm S1…Sn traceability — tier 0
 
 ### Checkpoint: Complete
-- [ ] All S-criteria met, scenario results recorded
+- [ ] All S-criteria met, scenario results recorded (or full gates verified on `without-scenario`)
 - [ ] Ready for review
 
 ## Traceability
 
-| Criterion | Tasks | Scenario steps |
+<!-- Use "Scenario steps" on with-scenario, or "Verification / gate" on without-scenario -->
+| Criterion | Tasks | Scenario steps / Verification gate |
 |---|---|---|
-| S1 | 1, 3 | 1–4 |
+| S1 | 1, 3 | 1–4 (or `npm test` — `auth.spec.ts`) |
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
@@ -263,7 +268,7 @@ Present the plan as a summary (phases, task count, tiers, the riskiest tasks, an
 - Overwriting a plan that still has unchecked tasks for different work, without asking
 - Tasks without acceptance criteria, or without a verification step
 - A spec criterion no task cites, or tasks citing no criterion
-- No task for the live scenario run, or for installing the checks chosen in stage 4
+- No task for the live scenario run (on `with-scenario`) or full verification gates (on `without-scenario`), or for installing the checks chosen in stage 4
 - A task with no review tier, or a tier justified by "it's a small diff"
 - A tier lowered mid-build without the user's recorded permission
 - All tasks XL-sized; no checkpoints; dependency order ignored
@@ -276,7 +281,7 @@ Present the plan as a summary (phases, task count, tiers, the riskiest tasks, an
 - [ ] `04-plan.md` exists in the initiative folder (or the tracker is named at its top)
 - [ ] Every task has acceptance criteria and a verification step
 - [ ] Every task cites the S-criteria it satisfies; every S-criterion is cited
-- [ ] Tasks from stage 4 (tool installs, check scripts, pointer line) and stage 5 (scenario run, cleanup) are present
+- [ ] Tasks from stage 4 (tool installs, check scripts, pointer line) and final verification (stage 5 scenario run and cleanup on `with-scenario`, or full verification gates from `02-constraints.md` on `without-scenario`) are present
 - [ ] Every task has a review tier with a reason and a trigger from the diff
 - [ ] Ask-first actions are flagged as needing approval
 - [ ] Dependencies are identified and the order is correct

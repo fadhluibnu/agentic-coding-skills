@@ -15,6 +15,7 @@ This project is not affiliated with or endorsed by Addy Osmani.
 | Skill | Origin | What changed |
 |---|---|---|
 | `define-and-plan` | **Original** | The conductor: fixed six-stage chain, file layout, `STATUS.md`, resume protocol, continuation prompt |
+| `frontend-define-and-plan` | **Original** | Frontend-optimized conductor: UI/state/contract planning from Postman `.json` or Markdown `.md` API docs with zero manual API probing |
 | `interview-me` | Adapted from upstream | Questions go through the agent's structured question tool, one per call, best guess as the first option; read-before-ask step; asks in the user's language; result stored as the first section of the stage file; references to skills outside this repo removed |
 | `idea-refine` | Adapted from upstream; `examples.md`, `frameworks.md`, `refinement-criteria.md` copied unchanged | Standard section structure; consumes the confirmed intent instead of re-asking; output lands in the stage file; the helper script was dropped |
 | `spec-driven-development` | Adapted from upstream | Scoped to Scope Check + Specify; numbered success criteria (S1…Sn) that later stages trace to; planning moved after constraints and the test scenario; capability map stored in the spec |
@@ -27,6 +28,7 @@ This project is not affiliated with or endorsed by Addy Osmani.
 | Skill | Origin | Lines | What changed |
 |---|---|---|---|
 | `build-and-verify` | **Original** | — | The conductor: task loop, which skills to load when, Build progress in `STATUS.md`, live-scenario finish, continuation prompt |
+| `frontend-build-and-verify` | **Original** | — | Frontend-optimized conductor: builds UI slices from Postman `.json`/`.md` API docs with mocked boundaries and strictly zero API testing |
 | `tiered-review` | **Original** | — | Carrying out the three tiers; the eight-class defect checklist; invariant tests; hand mutation; the Tier 2 reviewer procedure. Includes `scripts/mutation-runner.js` (original). Its `references/review-tiers.md` is an identical copy of the planning skill's |
 | `doubt-driven-development` | Adapted from upstream | +27 / −10 | Runs only at Tier 2; cross-model offer through the question tool; reviewer told to mutate; references to personas, slash commands, and the orchestration document removed |
 | `code-review-and-quality` | Adapted from upstream | +11 / −2 | Added "Review Depth by Tier"; shared checklists moved inside the skill |

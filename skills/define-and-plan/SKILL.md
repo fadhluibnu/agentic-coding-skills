@@ -1,13 +1,15 @@
 ---
 name: define-and-plan
-description: Runs the Define & Planning phase as one ordered, resumable workflow — interview, idea refinement, spec, constraints, test scenario, task plan — with one saved file per stage and a STATUS.md that survives session boundaries. Use when starting any non-trivial feature, project, or change before writing code, when resuming a half-finished initiative in a new session, or when the user asks to plan something properly or to continue where the last session stopped.
+description: Runs the Define & Planning phase as one ordered, resumable workflow — interview, idea refinement, spec, constraints, optional live test scenario, task plan — supporting both with-scenario and without-scenario tracks with one saved file per stage and a STATUS.md that survives session boundaries. Use when starting any non-trivial feature, project, or change before writing code, when resuming a half-finished initiative in a new session, or when the user asks to plan something properly or to continue where the last session stopped.
 ---
 
 # Define and Plan
 
 ## Overview
 
-Most failed AI-assisted work fails before the first line of code: the agent built a confident answer to a question nobody asked, or the plan lived only in a chat that was compacted away. This skill fixes both by running the Define & Planning phase as **six stages in a fixed order, each producing one saved file, with progress tracked in a `STATUS.md` that any later session can pick up cold.**
+Most failed AI-assisted work fails before the first line of code: the agent built a confident answer to a question nobody asked, or the plan lived only in a chat that was compacted away. This skill fixes both by running the Define & Planning phase in **a fixed stage order, each producing one saved file, with progress tracked in a `STATUS.md` that any later session can pick up cold.**
+
+It supports two tracks: **`with-scenario`** (6 stages, default for user-facing, API, or end-to-end behavior) and **`without-scenario`** (5 stages, omitting stage 5 for pure refactors, libraries/CLIs, or work without a live environment).
 
 It is a conductor. It does not replace the stage skills; it says which one runs when, where its output goes, what "approved" means, and how to resume.
 
@@ -35,10 +37,17 @@ Run in this order. Do not reorder, merge, or skip stages on your own.
 | 2 | `idea-refine` | `00-idea-refine.md` | the chosen direction, MVP scope, and Not-Doing list |
 | 3 | `spec-driven-development` | `01-spec.md` | the spec, with numbered success criteria S1…Sn |
 | 4 | `constraint-driven-development` | `02-constraints.md` | the quality bar: numbers, reasons, checking commands |
-| 5 | `test-scenario` | `03-test-scenario.md` | the live scenario that will prove S1…Sn |
+| 5 | `test-scenario` *(with-scenario track only)* | `03-test-scenario.md` | the live scenario that will prove S1…Sn |
 | 6 | `planning-and-task-breakdown` | `04-plan.md` | the task list, with a review tier per task |
 
-Why this order: intent before ideas, ideas before spec, the quality bar before the plan (so tasks include the checks), and the live test before the plan (so tasks include making it pass). A plan written earlier than that has to be rewritten.
+Why this order: intent before ideas, ideas before spec, the quality bar before the plan (so tasks include the checks), and—on the `with-scenario` track—the live test before the plan (so tasks include making it pass). A plan written earlier than that has to be rewritten.
+
+### Two Tracks
+
+- **`with-scenario`** (stages 1 → 2 → 3 → 4 → 5 → 6): creates `03-test-scenario.md` and runs it live at the end of `build-and-verify`. Default for UI flows, API integrations, or any user-visible end-to-end behavior.
+- **`without-scenario`** (stages 1 → 2 → 3 → 4 → 6): omits stage 5 (`03-test-scenario.md` is not created); stage 6 still writes `04-plan.md` so filenames stay fixed across initiatives. In `STATUS.md`, stage 5 is marked `not applicable (without-scenario track)`. Suitable for pure refactors, internal libraries/CLIs, or projects with no live test environment.
+- **Choosing the track:** If the user specifies it in their prompt (for example, "use `define-and-plan` without `test-scenario`"), record `Track: without-scenario` in `STATUS.md` immediately without asking again. Otherwise, ask once through the question tool (at initiative setup alongside the slug, or right after stage 4 `02-constraints.md` if unclear earlier), placing the best fit first as `(Recommended)`.
+- **Switching tracks mid-initiative:** Requires explicit user approval; append a row to `Decisions`, update `Track:` in `STATUS.md`, and mark `04-plan.md` as `needs re-check` if already written.
 
 ## Where Files Live
 
@@ -51,7 +60,7 @@ Resolve the initiative folder in this order and use the first that applies:
 Rules:
 
 - **`<initiative>` is a kebab-case slug chosen once with the user and never renamed.** Every file, note, and continuation prompt uses it.
-- **File names are fixed:** `STATUS.md`, `00-idea-refine.md`, `01-spec.md`, `02-constraints.md`, `03-test-scenario.md`, `04-plan.md`. A multi-module spec adds `01-spec-<module-id>.md` beside `01-spec.md`, which keeps the capability map and index.
+- **File names are fixed:** `STATUS.md`, `00-idea-refine.md`, `01-spec.md`, `02-constraints.md`, `03-test-scenario.md` (`with-scenario` track only), `04-plan.md` (always `04-plan.md` on both tracks). A multi-module spec adds `01-spec-<module-id>.md` beside `01-spec.md`, which keeps the capability map and index.
 - **Respect the project's own rules about files.** If the repo forbids new top-level folders, has a docs linter, or already owns one of these artifacts, follow it and say so in `STATUS.md`.
 - **Never create a competing source of truth.** Before writing, check whether the project already has an owner for each kind of thing — a definition of done, a `CONSTRAINTS.md`, a spec system such as OpenSpec, an issue tracker. Reuse it and link to it from the stage file instead of duplicating it.
 
@@ -62,7 +71,7 @@ Create it at the start of the first stage and update it **before ending every re
 ```markdown
 # Initiative: <name>
 
-Slug: <initiative> · Started: <date> · Last updated: <date>
+Slug: <initiative> · Track: <with-scenario | without-scenario> · Started: <date> · Last updated: <date>
 
 ## Stage status
 
@@ -74,7 +83,7 @@ Slug: <initiative> · Started: <date> · Last updated: <date>
 | 5 | Test scenario | 03-test-scenario.md | not started | — |
 | 6 | Plan | 04-plan.md | not started | — |
 
-Status values: `not started` · `in progress` · `awaiting approval` · `approved` · `needs re-check` · `skipped (reason)`
+Status values: `not started` · `in progress` · `awaiting approval` · `approved` · `needs re-check` · `skipped (reason)` · `not applicable (without-scenario track)`
 
 ## Decisions (append-only)
 
@@ -101,7 +110,7 @@ Rules:
 1. **Look for existing initiatives** — `STATUS.md` files under the initiative folder.
    - One unfinished initiative that matches the user's ask → resume it.
    - Several unfinished → ask which one (list them by name and next step).
-   - None → start a new one: agree on the slug, create the folder and `STATUS.md`, begin stage 1.
+   - None → start a new one: agree on the slug and track (using the user's explicit choice directly if stated in their prompt), create the folder and `STATUS.md`, begin stage 1.
 2. **Read `STATUS.md` first**, then only the stage files you need (the latest approved one and the one in progress). Do not re-read everything, and do not re-derive facts that an approved file already states.
 3. **Do not relitigate recorded decisions.** If the user's new message contradicts one, point at the Decisions row and ask whether it has changed.
 4. **Say where you are** in one line before working: "Resuming `<initiative>`: stages 1–3 approved, stage 4 in progress."
@@ -141,7 +150,7 @@ Written cases such as "1. create a workspace, 2. fill the form, 3. press next…
 Sessions end and context gets compacted. After **every stage** and when the plan is approved, finish the reply with a copy-paste block the user can open a new session with. Use a fenced block tagged `text`, not `bash` — it is a prompt, not a shell command.
 
 ````text
-Continue the initiative "<initiative>".
+Continue the initiative "<initiative>" (Track: <with-scenario | without-scenario>).
 Read first: <initiative folder>/STATUS.md, then <latest stage file>.
 Done: <what was just approved, one line>.
 Next: <stage number and name>, using the `<stage-skill>` skill.
@@ -157,7 +166,7 @@ Store **one pointer**, not a copy: the initiative slug, where its `STATUS.md` li
 
 ## After the Plan Is Approved
 
-The phase ends when `04-plan.md` is approved. Set every stage to `approved`, write `Ready to build` under Next step, and give the continuation prompt. Do not start implementing in the same reply unless the user says to — approval of a plan is not a request to execute it.
+The phase ends when `04-plan.md` is approved. Set every active stage to `approved` (on the `without-scenario` track, stage 5 stays `not applicable (without-scenario track)`), write `Ready to build` under Next step, and give the continuation prompt. Do not start implementing in the same reply unless the user says to — approval of a plan is not a request to execute it.
 
 When the user says to build, continue with the `build-and-verify` skill. It reads this same `STATUS.md`, adds a Build progress section to it, and works through `04-plan.md` task by task.
 
@@ -186,7 +195,7 @@ When the user says to build, continue with the `build-and-verify` skill. It read
 
 - [ ] The initiative has a slug, a folder, and a `STATUS.md` created at the start
 - [ ] Stage files use the fixed names and sit in the resolved folder
-- [ ] Every approved stage has an explicit yes from the user and a date in `STATUS.md`
+- [ ] Every approved stage has an explicit yes from the user and a date in `STATUS.md` (and stage 5 is `not applicable (without-scenario track)` when `Track: without-scenario` is recorded)
 - [ ] Decisions are appended, with reasons; superseded ones are marked, not deleted
 - [ ] The project's existing documents and trackers were checked and reused, not duplicated
 - [ ] Every user-facing question used the question tool (or plain text one-at-a-time when none exists), in the user's language

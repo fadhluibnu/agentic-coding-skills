@@ -8,7 +8,7 @@
 npx skills add fadhluibnu/agentic-coding-skills
 ```
 
-> **Status: v0.1 — Define & Planning and Build & Verify** (21 skills). Release & ship skills are planned (see [Roadmap](#roadmap)).
+> **Status: v0.1 — Define & Planning and Build & Verify** (23 skills). Release & ship skills are planned (see [Roadmap](#roadmap)).
 > Builds on [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT) — see [what's different](#whats-different-from-agent-skills).
 
 ## Why
@@ -50,11 +50,17 @@ In your project, tell your agent:
 
 > Use the **define-and-plan** skill. I want to build *&lt;what you want&gt;*.
 
-The agent agrees a short name for the work (the *initiative*), then walks the stages below, asks you to approve each one, and saves what you agreed. You can stop at any point and resume later: *"Continue the initiative `<name>`."*
+The agent agrees a short name and track (`with-scenario` or `without-scenario`) for the work (the *initiative*), then walks the stages below, asks you to approve each one, and saves what you agreed. To skip the live scenario upfront — for a pure refactor, internal library/CLI, or work with no live environment — say so directly:
+
+> Use the **define-and-plan** skill (without test-scenario). I want to build *&lt;what you want&gt;*.
+
+You can stop at any point and resume later: *"Continue the initiative `<name>`."*
 
 Once the plan is approved, tell it to build: *"Use the **build-and-verify** skill."* (See [Build & Verify](#build--verify).)
 
 ### The six stages
+
+Two tracks are supported and recorded in `STATUS.md`: **`with-scenario`** (all 6 stages) and **`without-scenario`** (omits stage 5; `04-plan.md` keeps its filename).
 
 | # | Skill | Saves | You approve |
 |---|---|---|---|
@@ -62,7 +68,7 @@ Once the plan is approved, tell it to build: *"Use the **build-and-verify** skil
 | 2 | [`idea-refine`](skills/idea-refine/SKILL.md) | `00-idea-refine.md` | the direction, MVP scope, and what you are **not** doing |
 | 3 | [`spec-driven-development`](skills/spec-driven-development/SKILL.md) | `01-spec.md` | the spec, with numbered success criteria S1…Sn |
 | 4 | [`constraint-driven-development`](skills/constraint-driven-development/SKILL.md) | `02-constraints.md` | the quality bar: numbers, reasons, checking commands |
-| 5 | [`test-scenario`](skills/test-scenario/SKILL.md) | `03-test-scenario.md` | the live scenario that will prove S1…Sn |
+| 5 | [`test-scenario`](skills/test-scenario/SKILL.md) *(`with-scenario` only)* | `03-test-scenario.md` | the live scenario that will prove S1…Sn |
 | 6 | [`planning-and-task-breakdown`](skills/planning-and-task-breakdown/SKILL.md) | `04-plan.md` | the task list, with a review tier per task |
 
 The conductor, [`define-and-plan`](skills/define-and-plan/SKILL.md), runs them in order and owns `STATUS.md`.
@@ -75,7 +81,7 @@ docs/initiatives/<initiative>/
 ├── 00-idea-refine.md     confirmed intent + chosen direction
 ├── 01-spec.md            objective, S1…Sn, commands, boundaries
 ├── 02-constraints.md     the quality bar, each number with its reason and command
-├── 03-test-scenario.md   steps, expected results, variants, results (filled when run)
+├── 03-test-scenario.md   steps, expected results, variants, results (with-scenario track only)
 └── 04-plan.md            tasks, checkpoints, traceability to S1…Sn
 ```
 
@@ -83,7 +89,7 @@ Prefer a different folder? Add a line such as `Initiative artifacts: design/` to
 
 ## Build & Verify
 
-[`build-and-verify`](skills/build-and-verify/SKILL.md) takes the approved `04-plan.md` and works through it **one task at a time**: build in thin test-first slices, run the quality gates, review at the task's tier, tick it off, and stop at each checkpoint for your go. It loads skills **by the kind of work in front of it**, not all at once, and records progress in a *Build progress* section of the same `STATUS.md`. At the end it runs the live scenario from stage 5, writes the results, fixes what failed, and runs the same scenario again as proof.
+[`build-and-verify`](skills/build-and-verify/SKILL.md) takes the approved `04-plan.md` and works through it **one task at a time**: build in thin test-first slices, run the quality gates, review at the task's tier, tick it off, and stop at each checkpoint for your go. It loads skills **by the kind of work in front of it**, not all at once, and records progress in a *Build progress* section of the same `STATUS.md`. At the end—on the `with-scenario` track—it runs the live scenario from stage 5, writes the results, fixes what failed, and runs the same scenario again as proof; on the `without-scenario` track, it runs the full verification gates from `02-constraints.md` and confirms `S1…Sn` traceability.
 
 | Skill | Used for |
 |---|---|
@@ -95,6 +101,19 @@ Prefer a different folder? Add a line such as `Initiative artifacts: design/` to
 | [`debugging-and-error-recovery`](skills/debugging-and-error-recovery/SKILL.md) | only when something is actually broken |
 | [`code-review-and-quality`](skills/code-review-and-quality/SKILL.md) · [`doubt-driven-development`](skills/doubt-driven-development/SKILL.md) | reviewing; the independent reviewer at Tier 2 |
 | [`code-simplification`](skills/code-simplification/SKILL.md) · [`security-and-hardening`](skills/security-and-hardening/SKILL.md) · [`performance-optimization`](skills/performance-optimization/SKILL.md) | when their trigger applies |
+
+### Frontend Variant (No API Testing)
+
+For frontend developers who want the same workflow tailored to UI engineering without touching the original conductors, two dedicated skills are included:
+
+- **[`frontend-define-and-plan`](skills/frontend-define-and-plan/SKILL.md)** — optimizes Define & Planning for UI flows, client state, accessibility, and typed frontend API contracts. Reads API contracts **strictly from Postman Collection `.json` or Markdown `.md` docs**, and never calls or probes APIs manually (supports both `with-scenario` and `without-scenario` tracks).
+- **[`frontend-build-and-verify`](skills/frontend-build-and-verify/SKILL.md)** — builds UI slices one task at a time from the approved plan and Postman `.json`/`.md` docs, mocking all API boundaries and enforcing **strictly zero API testing**.
+
+It records three setup parameters in `STATUS.md`: **`Type`** (`feature` or `refactor`), **`Integration`** (`mock-only` for UI slicing first with local mock data behind a clean data-layer abstraction, or `api-integrated` for full wiring from `.json`/`.md` docs — or existing codebase contracts on unchanged refactors — with **zero leftover mock data** or hardcoded potentially-dynamic data in production code), and **`Track`** (`with-scenario` or `without-scenario`). Any parameter omitted from your prompt is asked one at a time through your AI agent's structured question tool (falling back to plain-text questions if none exists).
+
+> Use the **`frontend-define-and-plan`** skill (`feature`, `api-integrated`). API docs are in `docs/api.postman_collection.json`. I want to build *&lt;what you want&gt;*.
+> Use the **`frontend-define-and-plan`** skill (`feature`, `mock-only` — UI slicing with mock data first). I want to build *&lt;what you want&gt;*.
+> Use the **`frontend-define-and-plan`** skill (`refactor`, `without-scenario`). I want to refactor *&lt;component or module&gt;*.
 
 ### Three review tiers
 
