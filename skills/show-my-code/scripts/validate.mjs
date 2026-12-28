@@ -33,7 +33,7 @@ const KEYS = {
   api: ['method', 'path', 'source', 'params', 'response', 'purpose'],
   fn: ['name', 'file', 'params', 'returns', 'logic', 'calls', 'trigger', 'mutates', 'participants', 'sequence'],
   participant: ['id', 'label', 'kind'],
-  seq: ['kind', 'actor', 'from', 'to', 'label', 'detail', 'branch'],
+  seq: ['kind', 'actor', 'from', 'to', 'label', 'detail', 'why', 'input', 'output', 'branch'],
   edge: ['from', 'to', 'label'],
   flow: ['id', 'title', 'steps'],
   step: ['node', 'caption'],
@@ -418,6 +418,9 @@ export function validateCodemap(obj, { repo } = {}) {
                   }
                   str(sq.label, `${sp}.label`, 140);
                   if (sq.detail !== undefined) str(sq.detail, `${sp}.detail`, 220);
+                  if (sq.why !== undefined) str(sq.why, `${sp}.why`, 240);
+                  if (sq.input !== undefined) str(sq.input, `${sp}.input`, 240);
+                  if (sq.output !== undefined) str(sq.output, `${sp}.output`, 240);
                   if (sq.branch !== undefined) str(sq.branch, `${sp}.branch`, 64);
                   const checkRef = (val, pathLabel) => {
                     if (str(val, pathLabel, 40) && partIds.size > 0 && !partIds.has(val)) {

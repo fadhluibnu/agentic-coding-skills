@@ -281,7 +281,7 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
       if (drill.selected && drill.refs.items[drill.selected]) {
         UI.setDetails(details, UI.detailsSequenceItem(m, drill.nodeId, drill.refs.fn, drill.refs.items[drill.selected]));
       } else {
-        renderPart(drill.nodeId);
+        UI.setDetails(details, UI.detailsFunctionSummary(m, drill.nodeId, drill.refs.fn));
       }
       applyDrillState();
       applyCam();
@@ -603,7 +603,7 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
     syncDrillBar();
     syncCrumbs();
     syncSidebar();
-    renderPart(nodeId);
+    UI.setDetails(details, UI.detailsFunctionSummary(m, nodeId, drill.refs.fn));
     setDetailsOpen(true);
     applyDrillState();
     fit(false);
@@ -778,13 +778,13 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
                 drill.selected = drill.selected === sid ? null : sid;
                 applyDrillState();
                 if (drill.selected) UI.setDetails(details, UI.detailsSequenceItem(m, drill.nodeId, drill.refs.fn, it));
-                else renderPart(drill.nodeId);
+                else UI.setDetails(details, UI.detailsFunctionSummary(m, drill.nodeId, drill.refs.fn));
                 setDetailsOpen(true);
               }
             } else if (drill.selected) {
               drill.selected = null;
               applyDrillState();
-              renderPart(drill.nodeId);
+              UI.setDetails(details, UI.detailsFunctionSummary(m, drill.nodeId, drill.refs.fn));
             }
           } else if (drag.node) {
             var isDblNode = lastClick.key === ('n:' + drag.node) && (now - lastClick.at) < 380;

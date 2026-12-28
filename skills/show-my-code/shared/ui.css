@@ -590,5 +590,20 @@ dialog.keys { width: min(640px, calc(100vw - 48px)); }
 }
 .lang-opt:hover { color: var(--smc-ink); }
 .lang-opt.active { background: var(--smc-surface-4, #2b2f3c); color: var(--smc-ink); }
+.dt-trace-box {
+  margin-top: 6px; padding: 10px 11px; border-radius: 9px;
+  background: var(--smc-surface-1); border: 1px solid var(--smc-hairline);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.dt-trace-lbl { font: 600 10.5px/1 var(--smc-mono); text-transform: uppercase; letter-spacing: 0.4px; }
+.dt-trace-lbl.in { color: #9b8afb; }
+.dt-trace-lbl.out { color: #4cb782; margin-top: 4px; }
+.dt-trace-code {
+  margin: 0; padding: 7px 9px; border-radius: 6px;
+  background: var(--smc-chrome, #090a0e); border: 1px solid var(--smc-hairline);
+  font: 400 11.5px/1.45 var(--smc-mono); color: var(--smc-ink);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.dt-trace-sub { font: 400 11px var(--smc-mono); color: var(--smc-ink-subtle); }
 
 .smc-static *, .smc-static *::before, .smc-static *::after, .smc-static::backdrop { transition: none !important; animation: none !important; }

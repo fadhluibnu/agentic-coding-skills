@@ -225,6 +225,23 @@ async function main() {
   });
   console.log(`✓ map    → ${mapFile} (${Date.now() - t0} ms)`);
 
+  // 3b. Auto-update minimalist dashboard hub (<repo>/.show-my-code/dashboard.html) when inside a .show-my-code tree.
+  const parentName = path.basename(path.dirname(outDir));
+  const dashRoot = path.basename(outDir) === '.show-my-code'
+    ? outDir
+    : (parentName === 'modules' || parentName === 'plans')
+      ? path.dirname(path.dirname(outDir))
+      : null;
+  if (dashRoot && fs.existsSync(dashRoot)) {
+    try {
+      const { buildDashboard } = await import('./build-dashboard.mjs');
+      const dash = buildDashboard(dashRoot);
+      console.log(`✓ dash   → ${dash.outFile} (${dash.modules} modules, ${dash.plans} plans)`);
+    } catch (e) {
+      console.log(`! dashboard skipped: ${String(e && e.message).split('\n')[0]}`);
+    }
+  }
+
   // Exit code 2 = the map is ready but planned files are missing; the message names them and says why.
   const stopMissing = () => {
     console.error(`✗ Not generated: ${missing.join(', ')} (the lines above say why).`);

@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { validateCodemap } from '../../skills/show-my-code/scripts/validate.mjs';
 import { buildMap } from '../../skills/show-my-code/scripts/build-map.mjs';
+import { buildDashboard } from '../../skills/show-my-code/scripts/build-dashboard.mjs';
 
 function baseCodemap() {
   return {
@@ -155,4 +156,77 @@ test('validateCodemap validates optional i18n.{en,id} flat dictionary and reject
   const secretInI18n = baseCodemap();
   secretInI18n.i18n = { id: { 'project.tagline': 'token ghp_1234567890abcdefghijklmnopqrstuvwxyz1234' } };
   assert.ok(validateCodemap(secretInI18n).errors.some((e) => /GitHub token/i.test(e)));
+});
+
+test('validateCodemap accepts concrete data flow trace (why/input/output) and enforces length + secret guard', () => {
+  const cm = baseCodemap();
+  cm.nodes[0].functions[0].sequence[2].why = 'Removes empty/null filters before sending query to backend.';
+  cm.nodes[0].functions[0].sequence[2].input = '{ cat: "ONT", page: 1, search: "" }';
+  cm.nodes[0].functions[0].sequence[2].output = '{ cat: "ONT", page: 1 }';
+  cm.i18n = {
+    id: {
+      'seq.page.render.2.why': 'Menghapus filter kosong sebelum dikirim ke backend.',
+      'seq.page.render.2.input': '{ cat: "ONT", page: 1, search: "" }',
+      'seq.page.render.2.output': '{ cat: "ONT", page: 1 }',
+    },
+  };
+  assert.deepEqual(validateCodemap(cm).errors, []);
+
+  const tooLong = baseCodemap();
+  tooLong.nodes[0].functions[0].sequence[2].output = 'x'.repeat(241);
+  assert.ok(validateCodemap(tooLong).errors.some((e) => /max 240/i.test(e)));
+
+  const secretTrace = baseCodemap();
+  secretTrace.nodes[0].functions[0].sequence[2].input = 'email=alice@example.com';
+  assert.ok(validateCodemap(secretTrace).errors.some((e) => /email address/i.test(e)));
+});
+
+test('buildMap embeds detailsFunctionSummary, lookupCalledFn, and data trace UI', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'smc-trace-test-'));
+  try {
+    const cm = baseCodemap();
+    cm.nodes[0].functions[0].sequence[2].why = 'Cleans query params';
+    cm.nodes[0].functions[0].sequence[2].input = '{ cat: "ONT", search: "" }';
+    cm.nodes[0].functions[0].sequence[2].output = '{ cat: "ONT" }';
+    const built = await buildMap({ codemap: cm, outFile: path.join(tmp, 'index.html') });
+    const html = await fs.readFile(built.outFile, 'utf8');
+    assert.match(html, /detailsFunctionSummary/);
+    assert.match(html, /lookupCalledFn/);
+    assert.match(html, /dt-trace-box/);
+    assert.match(html, /Cleans query params/);
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('buildDashboard generates self-contained CSP-valid dashboard.html for overview, modules, and plans', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'smc-dash-test-'));
+  try {
+    const smcRoot = path.join(tmp, 'demo-repo', '.show-my-code');
+    const modDir = path.join(smcRoot, 'modules', 'orders');
+    const planDir = path.join(smcRoot, 'plans', 'checkout-v2');
+    await fs.mkdir(modDir, { recursive: true });
+    await fs.mkdir(planDir, { recursive: true });
+
+    const cm = baseCodemap();
+    await fs.writeFile(path.join(smcRoot, 'index.html'), '<!doctype html><title>Overview</title>');
+    await fs.writeFile(path.join(smcRoot, 'codemap.json'), JSON.stringify(cm));
+    await fs.writeFile(path.join(modDir, 'index.html'), '<!doctype html><title>Orders</title>');
+    await fs.writeFile(path.join(modDir, 'codemap.json'), JSON.stringify({ ...cm, project: { ...cm.project, name: 'Orders Module' } }));
+    await fs.writeFile(path.join(planDir, 'index.html'), '<!doctype html><title>Checkout Plan</title>');
+    await fs.writeFile(path.join(planDir, 'codemap.json'), JSON.stringify({ ...cm, project: { ...cm.project, name: 'Checkout v2' } }));
+
+    const res = buildDashboard(smcRoot);
+    assert.equal(res.modules, 1);
+    assert.equal(res.plans, 1);
+    const html = await fs.readFile(res.outFile, 'utf8');
+    assert.match(html, /Content-Security-Policy/);
+    assert.match(html, /Orders Module/);
+    assert.match(html, /Checkout v2/);
+    assert.match(html, /modules\/orders\/index\.html/);
+    assert.match(html, /plans\/checkout-v2\/index\.html/);
+    assert.doesNotMatch(html, /\.innerHTML\s*=/);
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
 });

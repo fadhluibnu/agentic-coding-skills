@@ -64,11 +64,12 @@ Every value is plain, single-line text: Markdown and HTML are shown as typed, no
             { "id": "backend", "label": "GET /api/v1/notes", "kind": "api" }
           ],
           "sequence": [                       // OPTIONAL: 1–24 chronological steps (consecutive same `branch` renders as an ALT if/else frame)
-            { "kind": "self",   "actor": "api-svc", "label": "Normalize query params" },
-            { "kind": "call",   "from": "api-svc", "to": "backend", "label": "GET /api/v1/notes", "detail": "params: page, limit, search" },
+            { "kind": "self",   "actor": "api-svc", "label": "Normalize query params", "why": "Drops blank filters before sending query", "input": "{ page: 1, search: '' }", "output": "{ page: 1 }" },
+            { "kind": "call",   "from": "api-svc", "to": "backend", "label": "GET /api/v1/notes", "detail": "params: page, limit, search", "why": "Fetch paginated notes from backend", "input": "GET /api/v1/notes?page=1", "output": "200 OK { data: [..], total: 42 }" },
             { "kind": "return", "from": "backend", "to": "api-svc", "label": "200 OK { data, total }", "branch": "if 200 OK" },
             { "kind": "return", "from": "api-svc", "to": "user",    "label": "Throw typed ApiError", "branch": "else (error)" }
           ]
+          // Optional step fields: `why` (≤ 240 chars, purpose & logic), `input` (≤ 240 chars, concrete input sample), `output` (≤ 240 chars, concrete output sample)
         }
       ]
     }
@@ -96,6 +97,7 @@ Every value is plain, single-line text: Markdown and HTML are shown as typed, no
       "node.web-app.label": "Aplikasi Web",
       "node.web-app.summary": "Halaman daftar catatan, editor, dan pencarian.",
       "seq.web-app.fetchNotes.0.label": "Normalisasi query params",
+      "seq.web-app.fetchNotes.0.why": "Menghapus filter kosong sebelum dikirim ke API",
       "seq.web-app.fetchNotes.2.branch": "jika 200 OK"
     }
   }

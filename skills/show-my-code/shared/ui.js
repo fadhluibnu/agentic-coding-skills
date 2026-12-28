@@ -505,6 +505,9 @@
       stepDetails: 'Step details', fnLabel: 'Function', typeLabel: 'Type',
       flowLabel: 'Flow', actorLabel: 'Actor', condLabel: 'Condition',
       detailLabel: 'Detail', fileLabel: 'File', logicSuffix: 'Logic',
+      whyLabel: 'Purpose & logic', dataTraceLabel: 'Concrete data flow',
+      inputData: 'Input data', outputData: 'Output data',
+      calledFnDef: 'Called function definition', fnOverview: 'Active function',
       openHelperLogic: 'Open {name} logic',
       params: 'Params', response: 'Response', doc: 'Doc', calls: 'Calls',
       madeWith: 'Made with ', switchLangTip: 'Switch language (EN / ID)'
@@ -521,6 +524,9 @@
       stepDetails: 'Detail langkah', fnLabel: 'Fungsi', typeLabel: 'Tipe',
       flowLabel: 'Alur', actorLabel: 'Aktor', condLabel: 'Kondisi',
       detailLabel: 'Detail', fileLabel: 'File', logicSuffix: 'Logic',
+      whyLabel: 'Tujuan & logic', dataTraceLabel: 'Contoh aliran data nyata',
+      inputData: 'Data masuk (Input)', outputData: 'Data keluar (Output)',
+      calledFnDef: 'Definisi fungsi yang dipanggil', fnOverview: 'Fungsi aktif',
       openHelperLogic: 'Buka logic {name}',
       params: 'Param', response: 'Respons', doc: 'Dok', calls: 'Memanggil',
       madeWith: 'Dibuat dengan ', switchLangTip: 'Ganti bahasa (EN / ID)'
@@ -565,6 +571,9 @@
                 var pfx = 'seq.' + n.id + '.' + fn.name + '.' + si;
                 sq.label = g(pfx + '.label', sq.label);
                 if (sq.detail !== undefined) sq.detail = g(pfx + '.detail', sq.detail);
+                if (sq.why !== undefined) sq.why = g(pfx + '.why', sq.why);
+                if (sq.input !== undefined) sq.input = g(pfx + '.input', sq.input);
+                if (sq.output !== undefined) sq.output = g(pfx + '.output', sq.output);
                 if (sq.branch !== undefined) sq.branch = g(pfx + '.branch', sq.branch);
               });
             }
@@ -1134,17 +1143,63 @@
     return bar;
   }
 
+  function lookupCalledFn(m, labelText) {
+    var mm = /^([A-Za-z_][A-Za-z0-9_]*)\s*\(/.exec(str(labelText).trim());
+    if (!mm) return null;
+    var target = mm[1];
+    for (var i = 0; i < m.nodeIds.length; i++) {
+      var nid = m.nodeIds[i];
+      var fns = m.functions(nid);
+      for (var j = 0; j < fns.length; j++) {
+        if (fns[j].name === target) return { nodeId: nid, nodeLabel: m.label(nid), fn: fns[j] };
+      }
+    }
+    return null;
+  }
+
+  function detailsFunctionSummary(m, nodeId, fn) {
+    var head = h('div', 'dt-head part');
+    head.id = 'dt-head';
+    head.appendChild(button({
+      variant: 'ghost', size: 'sm', iconOnly: true, icon: 'back',
+      ariaLabel: tr('backToMap'), tip: tr('backToMap'),
+      attrs: { 'data-action': 'exit-drill' }
+    }));
+    var t = h('h2', 'ttl', fn.name + '()');
+    t.id = 'dt-title';
+    t.tabIndex = -1;
+    head.appendChild(t);
+    head.appendChild(closeDetailsButton());
+
+    var body = h('div', 'dt-body');
+    body.id = 'dt-body';
+    var navRow = h('div', 'dt-drill-cta');
+    navRow.appendChild(button({ variant: 'secondary', size: 'sm', label: tr('backToMap'), icon: 'back', attrs: { 'data-action': 'exit-drill' } }));
+    body.appendChild(navRow);
+
+    if (fn.logic) body.appendChild(h('p', 'dt-p lead', fn.logic));
+    var sec = dsec(tr('fnOverview'));
+    var dl = h('dl', 'props');
+    prop(dl, tr('fnLabel'), h('code', null, str(fn.name) + (fn.params || '()') + ' \u2192 ' + (fn.returns || 'void')));
+    if (fn.file) prop(dl, tr('fileLabel'), h('code', null, fn.file));
+    if (fn.trigger) prop(dl, 'Trigger', fn.trigger);
+    if (Array.isArray(fn.mutates) && fn.mutates.length) prop(dl, 'State', h('code', null, fn.mutates.join(', ')));
+    sec.appendChild(dl);
+    body.appendChild(sec);
+    return { head: head, body: body, view: 'drill' };
+  }
+
   function detailsSequenceItem(m, nodeId, fn, item) {
     var head = h('div', 'dt-head part');
     head.id = 'dt-head';
     head.appendChild(button({
       variant: 'ghost', size: 'sm', iconOnly: true, icon: 'back',
-      ariaLabel: 'Back to module map', tip: 'Back to module map',
+      ariaLabel: tr('backToMap'), tip: tr('backToMap'),
       attrs: { 'data-action': 'exit-drill' }
     }));
     var titleText = item.kind === 'participant'
       ? str(item.data.label)
-      : ('Step ' + (item.index + 1) + ' · ' + str(item.data.kind).toUpperCase());
+      : ('Step ' + (item.index + 1) + ' \u00b7 ' + str(item.data.kind).toUpperCase());
     var t = h('h2', 'ttl', titleText);
     t.id = 'dt-title';
     t.tabIndex = -1;
@@ -1160,6 +1215,52 @@
     if (item.kind === 'step') {
       var st = item.data;
       body.appendChild(h('p', 'dt-p lead', st.label || ''));
+      var calledDef = st.kind === 'call' ? lookupCalledFn(m, st.label) : null;
+
+      var whyText = st.why || (calledDef && calledDef.fn.logic) || st.detail || '';
+      if (whyText) {
+        var wSec = dsec(tr('whyLabel'));
+        var wCard = h('div', 'dt-trace-box');
+        wCard.appendChild(h('p', 'dt-card-p', whyText));
+        wSec.appendChild(wCard);
+        body.appendChild(wSec);
+      }
+
+      if (st.input || st.output) {
+        var dSec = dsec(tr('dataTraceLabel'));
+        var dCard = h('div', 'dt-trace-box');
+        if (st.input) {
+          dCard.appendChild(h('div', 'dt-trace-lbl in', tr('inputData')));
+          dCard.appendChild(h('pre', 'dt-trace-code', st.input));
+        }
+        if (st.output) {
+          dCard.appendChild(h('div', 'dt-trace-lbl out', tr('outputData')));
+          dCard.appendChild(h('pre', 'dt-trace-code', st.output));
+        }
+        dSec.appendChild(dCard);
+        body.appendChild(dSec);
+      }
+
+      if (calledDef) {
+        var cSec = dsec(tr('calledFnDef'));
+        var cCard = h('div', 'dt-trace-box');
+        cCard.appendChild(h('code', 'dt-fn-name', calledDef.fn.name + (calledDef.fn.params || '()') + ' \u2192 ' + (calledDef.fn.returns || 'void')));
+        if (calledDef.fn.file) cCard.appendChild(h('div', 'dt-trace-sub', calledDef.nodeLabel + ' \u00b7 ' + calledDef.fn.file));
+        if (calledDef.fn.logic && calledDef.fn.logic !== whyText) cCard.appendChild(h('p', 'dt-card-p', calledDef.fn.logic));
+        if (calledDef.nodeId !== nodeId) {
+          var jBtn = h('div', 'dt-drill-cta');
+          jBtn.appendChild(button({
+            variant: 'primary', size: 'sm',
+            label: tr('openHelperLogic', { name: calledDef.nodeLabel }),
+            icon: 'arrow',
+            attrs: { 'data-action': 'drill-node', 'data-node': calledDef.nodeId }
+          }));
+          cCard.appendChild(jBtn);
+        }
+        cSec.appendChild(cCard);
+        body.appendChild(cSec);
+      }
+
       var sec = dsec(tr('stepDetails'));
       var dl = h('dl', 'props');
       prop(dl, tr('fnLabel'), h('code', null, str(fn.name) + (fn.params || '()') + ' \u2192 ' + (fn.returns || 'void')));
@@ -1821,7 +1922,7 @@
     statBand: statBand, journey: journey,
     frame: frame, sidebar: sidebar, viewHeader: viewHeader, zoomBar: zoomBar,
     sidebarJourneys: sidebarJourneys, sidebarParts: sidebarParts, sidebarNotes: sidebarNotes,
-    detailsOverview: detailsOverview, detailsPart: detailsPart, detailsSequenceItem: detailsSequenceItem, drillBar: drillBar, setDetails: setDetails,
+    detailsOverview: detailsOverview, detailsPart: detailsPart, detailsFunctionSummary: detailsFunctionSummary, detailsSequenceItem: detailsSequenceItem, drillBar: drillBar, setDetails: setDetails,
     setLang: setLang, getLang: getLang, tr: tr, localizeCodemap: localizeCodemap, richText: richText,
     exportItems: exportItems, search: search, fillCommandList: fillCommandList, firstEnabled: firstEnabled, commandMenu: commandMenu, highlight: hl,
     flowBar: flowBar, updateFlowBar: updateFlowBar, flowProgress: flowProgress,

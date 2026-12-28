@@ -9,7 +9,8 @@ description: Turns a whole codebase or individual modules (including large repos
 
 A read-only local visualization skill (adapted from `felipesalinasr/show-my-code`, MIT) that turns a codebase—or individual modules inside a large codebase—into plain-language visual artifacts saved under `<repo>/.show-my-code/`:
 
-- `index.html`: interactive map with clickable parts, canvas API/function badges, detailed side panel (APIs from Postman/Markdown docs + per-file function signatures, params, logic & call flows), **EN | ID bilingual toggle** (translates UI chrome automatically and overlays optional `codemap.i18n.{en,id}` content), **Inspect logic on canvas** drill-down rendering a chronological **Hybrid Activity + Sequence Diagram** per function (swimlanes, lifelines, Start ●, numbered `action` boxes, solid calls, self-calls, `ALT` if/else blocks, dashed returns, End ◉), guided user flows, search (`Ctrl+K`/`⌘K`), and an Export menu.
+- `dashboard.html`: minimalist hub automatically generated at `<repo>/.show-my-code/dashboard.html` whenever you build a map inside `.show-my-code/` — lists every analyzed module (`modules/`) and planned blueprint (`plans/`) with instant search, **EN | ID** toggle, and one-click links so you never have to copy per-module `index.html` paths.
+- `index.html`: interactive map with clickable parts, canvas API/function badges, detailed side panel (APIs from Postman/Markdown docs + per-file function signatures, params, logic & call flows), **EN | ID bilingual toggle** (translates UI chrome automatically and overlays optional `codemap.i18n.{en,id}` content), **Inspect logic on canvas** drill-down rendering a chronological **Hybrid Activity + Sequence Diagram** per function (swimlanes, lifelines, Start ●, numbered `action` boxes, solid calls, self-calls, `ALT` if/else blocks, dashed returns, End ◉) with active function summary, concrete `Input` → `Output` data flow traces (`why`, `input`, `output`), and auto-linked helper definitions, guided user flows, search (`Ctrl+K`/`⌘K`), and an Export menu.
 - `report.pdf` & `report.png`: a one-page print-friendly summary report and its 2× preview.
 - `map.png`, `map-light.png`, `map.svg`: dark/light 2× raster images and vector SVG.
 - `video.mp4` & `video.jpg` *(optional)*: 30–60s explainer video and poster frame. This lightweight distribution omits bundled music files (`assets/music/` is removed), so videos are silent by default; pass `--music <local-audio-file>` if audio is wanted.
@@ -18,6 +19,7 @@ Because each map caps at **12 nodes** for readability, repositories with many mo
 
 ```text
 <repo>/.show-my-code/
+├── dashboard.html                   # Minimalist hub linking Overview, all Modules, and Plans
 ├── scan.json & codemap.json         # Level 1 (AS-IS): System / domain overview (6–12 grouped domains)
 ├── index.html, report.pdf, map.*    # High-level architecture map
 ├── plans/
@@ -126,8 +128,8 @@ Use when focusing on one module (`<module-dir>`, e.g. `src/modules/orders`) with
    - **6–9 internal nodes** (max 12), representing the module's real parts (pages/components, hooks/state, service/API client, domain logic, models/data, external boundaries).
    - `files`: relative to `<repo>/<module-dir>` (because `--repo` points to `<module-dir>`), never pointing outside `<module-dir>`.
    - `apis` *(recommended whenever the module calls or defines endpoints)*: populate `method`, `path`, `source` (Postman `.json` or Markdown `.md` doc path, read-only — never probe live APIs), `params`, `response`, and `purpose`. Shown directly on the canvas card and in full in the Details panel.
-   - `functions` *(recommended for every logic/UI/API node)*: populate key functions per file with `name`, `file`, `params`, `returns`, `logic`, `calls`, plus optional `trigger`, `mutates`, `participants` (keep concise: 2–3 swimlanes such as `Caller | Component | API` unless a separate helper/data store is critical), and `sequence` (1–24 chronological steps of kind `action | call | self | return`, preferring clear numbered `action` boxes on the component lifeline interleaved with clean API/helper calls, and matching `branch` labels for `if/else` or success/error `ALT` frames). Rendered in the **Inspect logic on canvas** Hybrid Activity + Sequence drill-down (never alters the initial Module Map; legacy functions without `sequence` auto-synthesize a diagram).
-   - `i18n` *(recommended when users switch between English and Indonesian)*: add a flat `i18n.id` (or `i18n.en`) key-value dictionary (`project.tagline`, `layer.<id>`, `node.<id>.label`, `node.<id>.summary`, `flow.<id>.title`, `highlight.<n>`, `seq.<nodeId>.<fnName>.<idx>.label/.branch`) so the header **EN | ID** toggle translates both UI chrome and diagram content instantaneously.
+   - `functions` *(recommended for every logic/UI/API node)*: populate key functions per file with `name`, `file`, `params`, `returns`, `logic`, `calls`, plus optional `trigger`, `mutates`, `participants` (keep concise: 2–3 swimlanes such as `Caller | Component | API` unless a separate helper/data store is critical), and `sequence` (1–24 chronological steps of kind `action | call | self | return`, preferring clear numbered `action` boxes on the component lifeline interleaved with clean API/helper calls, matching `branch` labels for `if/else` or success/error `ALT` frames, and `why` / `input` / `output` concrete data traces showing what each step is for and how real sample data transforms from start to end without any secrets or PII). Rendered in the **Inspect logic on canvas** Hybrid Activity + Sequence drill-down (never alters the initial Module Map; legacy functions without `sequence` auto-synthesize a diagram).
+   - `i18n` *(recommended when users switch between English and Indonesian)*: add a flat `i18n.id` (or `i18n.en`) key-value dictionary (`project.tagline`, `layer.<id>`, `node.<id>.label`, `node.<id>.summary`, `flow.<id>.title`, `highlight.<n>`, `seq.<nodeId>.<fnName>.<idx>.label/.why/.input/.output/.branch`) so the header **EN | ID** toggle translates both UI chrome and diagram content instantaneously.
    - `flows`: 1–3 concrete user/data flows through the module.
    - `highlights`: up to 3 non-obvious facts (e.g., shared boundaries, cross-module dependencies).
 4. **Validate and build with `--repo "<repo>/<module-dir>"`:**
@@ -157,7 +159,7 @@ Use at the end of Stage 3 (`01-spec.md`) when `Codemap: with-codemap` is active 
    - **4–12 nodes** representing the planned components, services, state/data layers, and external boundaries.
    - `files`: planned or existing repo-relative paths (paths that do not exist yet only produce non-blocking warnings in `validate.mjs` and have `loc` omitted automatically).
    - `apis`: planned endpoints traced strictly from the project's Postman `.json` or Markdown `.md` API docs (`method`, `path`, `source`, `params`, `response`, `purpose`) — never probe live APIs.
-   - `functions`: planned functions per node/file with `name`, `file`, `params`, `returns`, `logic`, `calls`, and—for core/branching logic—`participants` + `sequence` (with `branch` labels for `if/else` and error handling) so the user can visually verify the chronological Activity + Sequence flow before coding.
+   - `functions`: planned functions per node/file with `name`, `file`, `params`, `returns`, `logic`, `calls`, and—for core/branching logic—`participants` + `sequence` (with `branch` labels for `if/else` and `why`/`input`/`output` sample data traces) so the user can visually verify the chronological Activity + Sequence flow and data transformations before coding.
    - `flows`: 1–4 planned end-to-end user/logic journeys the user needs to verify.
    - `highlights`: up to 3 key architectural decisions or trade-offs from `01-spec.md`.
 2. **Validate and render (`--no-video` default):**
@@ -184,7 +186,7 @@ If `<outDir>/codemap.json` already exists (and the symlink/git-tracked safety ch
 
 1. Check the actual output files written in `<outDir>` (exit code `2` means `index.html` succeeded while optional exports were skipped—report exact `!` lines and fixes).
 2. If you can view images and `report.png` exists, sanity-check for clipped text or crowded layouts.
-3. Open `<outDir>/index.html` if supported (`open` on macOS, `xdg-open` on Linux, `wslview` or `explorer.exe` on WSL), or print the exact path.
+3. Open `<outDir>/index.html` (or `<repo>/.show-my-code/dashboard.html` for multi-module navigation) if supported (`open` on macOS, `xdg-open` on Linux, `wslview` or `explorer.exe` on WSL), or print the exact path. You can also rebuild the hub manually at any time with `node "$SKILL_DIR/scripts/build-dashboard.mjs" "<repo>/.show-my-code"`.
 4. Reply briefly with: output path(s) generated (and any skipped + fix), a 2–3 line plain summary, one notable highlight, and (first run only) an offer to add `.show-my-code/` to `.gitignore`.
 
 ## Common Rationalizations
