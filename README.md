@@ -153,7 +153,7 @@ Any option omitted from your prompt is asked **one question at a time** via your
 | Option | Values | Applies to | What it controls |
 |---|---|---|---|
 | **Track** | `with-scenario` · `without-scenario` | All 4 conductors | Include or skip stage 5 (`03-test-scenario.md`) |
-| **Codemap** | `with-codemap` · `without-codemap` | All 4 conductors | Load `.show-my-code/` maps before stage 3 and refresh affected module maps at build end (`--no-video` default) |
+| **Codemap** | `with-codemap` · `without-codemap` | All 4 conductors | Load AS-IS `.show-my-code/` maps before stage 3, render a TO-BE blueprint (`.show-my-code/plans/<initiative>/`) at stage 3 for visual logic verification, and refresh AS-IS module maps at build end (`--no-video` default) |
 | **Type** | `feature` · `refactor` | `frontend-*` | New UI/flow vs behavior-preserving refactor |
 | **Integration** | `api-integrated` · `mock-only` | `frontend-*` | Wire from static `.json`/`.md` API docs (zero leftover mocks) vs UI slicing with local mocks |
 
@@ -179,11 +179,12 @@ Prefer another folder? Add `Initiative artifacts: design/` to your project's `AG
 
 ```text
 .show-my-code/
-├── scan.json & codemap.json         Level 1: system/domain overview (6–12 grouped domains)
+├── scan.json & codemap.json         Level 1 (AS-IS): system/domain overview (6–12 grouped domains)
 ├── index.html, report.pdf, map.*    interactive HTML map, 1-page PDF, PNG/SVG images
+├── plans/<initiative>/              TO-BE Blueprint: planned logic & flows for Stage 3 visual verification
 └── modules/
     ├── INDEX.md                     module registry (slug, path, domain, status, updated)
-    └── <module-slug>/               Level 2: detailed internal map per module (6–9 nodes)
+    └── <module-slug>/               Level 2 (AS-IS): detailed internal map per module (6–9 nodes)
 ```
 
 ---

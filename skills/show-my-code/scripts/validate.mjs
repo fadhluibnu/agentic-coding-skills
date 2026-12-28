@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { isSensitivePath } from './scan.mjs';
 
 const KINDS = ['ui', 'api', 'logic', 'data', 'auth', 'external', 'config', 'job', 'util'];
+const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'WS', 'GRAPHQL'];
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const KEYS = {
@@ -26,7 +27,9 @@ const KEYS = {
   stats: ['files', 'lines', 'languages'],
   language: ['name', 'share'],
   layer: ['id', 'label'],
-  node: ['id', 'label', 'layer', 'kind', 'summary', 'files', 'loc'],
+  node: ['id', 'label', 'layer', 'kind', 'summary', 'files', 'loc', 'apis', 'functions'],
+  api: ['method', 'path', 'source', 'params', 'response', 'purpose'],
+  fn: ['name', 'file', 'params', 'returns', 'logic', 'calls'],
   edge: ['from', 'to', 'label'],
   flow: ['id', 'title', 'steps'],
   step: ['node', 'caption'],
@@ -340,6 +343,43 @@ export function validateCodemap(obj, { repo } = {}) {
         });
       }
       if (n.loc !== undefined) count(n.loc, `${p}.loc`);
+      if (n.apis !== undefined) {
+        const apis = arr(n.apis, `${p}.apis`, 0, 12, 'list up to 12 API endpoints used by this node');
+        if (apis) {
+          apis.forEach((a, j) => {
+            const ap = `${p}.apis[${j}]`;
+            if (!isObj(a)) { err(`${ap} must be an object like {"method":"GET","path":"/api/..."} (got ${typeName(a)})`); return; }
+            unknownKeys(a, KEYS.api, ap);
+            if (str(a.method, `${ap}.method`, 12) && !HTTP_METHODS.includes(a.method)) {
+              err(`${ap}.method "${shown(a.method)}" is not allowed; use one of: ${HTTP_METHODS.join(', ')}`);
+            }
+            str(a.path, `${ap}.path`, 120);
+            if (a.source !== undefined) str(a.source, `${ap}.source`, 120);
+            if (a.params !== undefined) str(a.params, `${ap}.params`, 160);
+            if (a.response !== undefined) str(a.response, `${ap}.response`, 180);
+            if (a.purpose !== undefined) str(a.purpose, `${ap}.purpose`, 120);
+          });
+        }
+      }
+      if (n.functions !== undefined) {
+        const fns = arr(n.functions, `${p}.functions`, 0, 16, 'list up to 16 key functions in this node');
+        if (fns) {
+          fns.forEach((fn, j) => {
+            const fp = `${p}.functions[${j}]`;
+            if (!isObj(fn)) { err(`${fp} must be an object like {"name":"fn","logic":"..."} (got ${typeName(fn)})`); return; }
+            unknownKeys(fn, KEYS.fn, fp);
+            str(fn.name, `${fp}.name`, 64);
+            if (fn.file !== undefined) checkPath(fn.file, `${fp}.file`, repo, err, warn);
+            if (fn.params !== undefined) str(fn.params, `${fp}.params`, 160);
+            if (fn.returns !== undefined) str(fn.returns, `${fp}.returns`, 120);
+            str(fn.logic, `${fp}.logic`, 260);
+            if (fn.calls !== undefined) {
+              const calls = arr(fn.calls, `${fp}.calls`, 0, 10, 'list up to 10 called functions in order');
+              if (calls) calls.forEach((c, k) => str(c, `${fp}.calls[${k}]`, 64));
+            }
+          });
+        }
+      }
     });
     for (const [layer, idxs] of perLayer) {
       if (idxs.length > 7) err(`layer "${shown(layer)}" has ${idxs.length} nodes (max 7); merge some or move them to another layer`);

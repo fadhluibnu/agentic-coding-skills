@@ -86,7 +86,10 @@ Run in this order. Do not reorder, merge, or skip stages on your own.
 
 ### Codemap Option (`with-codemap` vs `without-codemap`)
 
-- **`with-codemap`:** before drafting `01-spec.md` (stage 3), check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and `.show-my-code/modules/<module-slug>/codemap.json` for any module touched by the frontend feature or refactor. Read existing maps as architectural context; if missing or stale, offer/run the `show-my-code` skill (Single Module Mode or Overview Mode, `--no-video`). It is strictly read-only and performs zero API calls or probes. If Playwright/Chromium setup is missing, ask before running setup or continue without blocking planning.
+- **`with-codemap`:** runs at two points during planning (strictly read-only, zero API testing):
+  1. **AS-IS context (before drafting `01-spec.md`):** check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and `.show-my-code/modules/<module-slug>/codemap.json` for any module touched by the frontend feature or refactor. Read existing maps as architectural context; if missing or stale, offer/run the `show-my-code` skill (Single Module Mode or Overview Mode, `--no-video`).
+  2. **TO-BE Blueprint (at the end of Stage 3, before `01-spec.md` approval):** run the `show-my-code` skill in **Planned Blueprint Mode** (`--no-video`), writing to `.show-my-code/plans/<initiative>/` (separate from AS-IS maps) with `nodes[].apis` (traced strictly from the recorded Postman `.json` / Markdown `.md` API docs — zero live probing) and `nodes[].functions` (`name`, `file`, `params`, `returns`, `logic`, `calls`) so the user can visually verify planned UI components, client state, API contract boundaries, function logic, and user flows before approving `01-spec.md` and writing `04-plan.md`.
+  - If Playwright/Chromium setup is missing, ask before running setup or continue without blocking planning.
 - **`without-codemap`:** do not read, create, or invoke `show-my-code` during planning or build.
 - **Switching `Codemap` mid-initiative:** Requires explicit user approval; append a row to `Decisions` and update `Codemap:` in `STATUS.md`.
 
@@ -194,7 +197,7 @@ Set all active stages to `approved` (on `without-scenario`, stage 5 stays `not a
 ## Verification
 
 - [ ] `STATUS.md` exists with `Workflow: frontend`, `Type`, `Integration`, `Track`, `Codemap`, and exact `API docs:` value
-- [ ] On `with-codemap`, existing `.show-my-code/` overview/module maps were checked (or `show-my-code` offered) before stage 3
+- [ ] On `with-codemap`, AS-IS maps were checked before stage 3 and a TO-BE blueprint (`.show-my-code/plans/<initiative>/`) was generated for user visual verification at stage 3 (or setup-missing fallback recorded)
 - [ ] Every setup parameter omitted from the user's prompt was confirmed via the host agent's structured question tool (or plain-text one-at-a-time fallback if unavailable)
 - [ ] On `api-integrated`: all API endpoints, DTOs, and error shapes in `01-spec.md` trace strictly to Postman `.json`/`.md` docs (or `existing codebase (no contract change)` on `Type: refactor`), and **Dynamic API Data** is separated from **Pure UI Constants** (and transitions from `mock-only` to `api-integrated` include a task to remove production mocks)
 - [ ] Zero manual API calls, HTTP probes, or API test runs were executed during planning

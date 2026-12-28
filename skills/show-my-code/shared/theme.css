@@ -64,6 +64,7 @@
 .smc-svg .smc-node-icon-bg { stroke-width: 1; }
 .smc-svg .smc-node-label { font: 500 14px var(--smc-font); fill: var(--smc-ink); letter-spacing: -0.1px; }
 .smc-svg .smc-node-sub { font: 400 11px var(--smc-mono); fill: var(--smc-ink-subtle); }
+.smc-svg .smc-node-meta { font: 500 10.5px var(--smc-mono); opacity: 0.92; }
 .smc-svg .smc-edge { fill: none; stroke: var(--smc-edge); stroke-width: 1.25; }
 .smc-svg .smc-edge-label-bg { fill: var(--smc-surface-3); stroke: var(--smc-hairline-strong); }
 .smc-svg .smc-edge-label { font: 500 11px var(--smc-font); fill: var(--smc-ink-muted); }

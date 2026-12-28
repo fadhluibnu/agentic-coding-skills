@@ -74,13 +74,17 @@
       });
     }
 
+    var hasRichMeta = (codemap.nodes || []).some(function (n) {
+      return (Array.isArray(n.apis) && n.apis.length > 0) || (Array.isArray(n.functions) && n.functions.length > 0);
+    });
+    var nodeH = hasRichMeta ? 84 : NODE_H;
     var maxRows = cols.reduce(function (m, ids) { return Math.max(m, ids.length); }, 1);
     var nCols = Math.max(cols.length, 1);
     // Columns are at most MAX_COL_GAP apart, so 2–3 layer maps stay compact.
     var colGap = nCols > 1 ? Math.min(MAX_COL_GAP, (BASE_W - 2 * MARGIN_X - NODE_W) / (nCols - 1)) : 0;
     var width = Math.max(MIN_W, 2 * MARGIN_X + NODE_W + (nCols - 1) * colGap);
     var minH = Math.round(width * 9 / 16);
-    var height = Math.max(minH, TOP + maxRows * NODE_H + (maxRows - 1) * ROW_GAP + BOTTOM);
+    var height = Math.max(minH, TOP + maxRows * nodeH + (maxRows - 1) * ROW_GAP + BOTTOM);
     var span = (nCols - 1) * colGap;
     var MARGIN_L = (width - span - NODE_W) / 2;
 
@@ -95,14 +99,14 @@
     var nodes = {};
     var avail = height - TOP - BOTTOM;
     cols.forEach(function (ids, c) {
-      var total = ids.length * NODE_H + Math.max(0, ids.length - 1) * ROW_GAP;
+      var total = ids.length * nodeH + Math.max(0, ids.length - 1) * ROW_GAP;
       var y0 = TOP + (avail - total) / 2;
       ids.forEach(function (id, r) {
         var x = columns[c].x;
-        var y = y0 + r * (NODE_H + ROW_GAP);
+        var y = y0 + r * (nodeH + ROW_GAP);
         nodes[id] = {
-          id: id, x: x, y: y, w: NODE_W, h: NODE_H,
-          cx: x + NODE_W / 2, cy: y + NODE_H / 2,
+          id: id, x: x, y: y, w: NODE_W, h: nodeH,
+          cx: x + NODE_W / 2, cy: y + nodeH / 2,
           col: c, row: r, color: columns[c].color, node: byId[id]
         };
       });
@@ -139,7 +143,7 @@
     Object.keys(ports).forEach(function (k) {
       var list = ports[k];
       list.sort(function (p, q) { return p.otherY - q.otherY || p.g.index - q.g.index; });
-      var step = Math.min(14, (NODE_H - 24) / Math.max(1, list.length - 1));
+      var step = Math.min(14, (nodeH - 24) / Math.max(1, list.length - 1));
       list.forEach(function (p, i) {
         var off = (i - (list.length - 1) / 2) * step;
         if (p.end === 'A') p.g.offA = off; else p.g.offB = off;
@@ -153,7 +157,7 @@
       if (!ys.length) { out.push(height / 2); return out; }
       out.push(ys[0].y - ROW_GAP / 2 - 6);
       for (var i = 0; i < ys.length - 1; i++) out.push((ys[i].y + ys[i].h + ys[i + 1].y) / 2);
-      out.push(ys[ys.length - 1].y + NODE_H + ROW_GAP / 2 + 6);
+      out.push(ys[ys.length - 1].y + nodeH + ROW_GAP / 2 + 6);
       return out;
     });
     var laneUse = {};

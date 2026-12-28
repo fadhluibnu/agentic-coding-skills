@@ -102,7 +102,7 @@ When all tasks are done and their reviews closed, follow the branch recorded in 
 5. **Run the full checks** (the task-level and full commands from `02-constraints.md`).
 6. **Clean up** the test data the scenario created.
 7. **Show traceability:** each success criterion S1…Sn → the task that built it → the scenario step that proved it.
-8. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail the build verification for missing Chromium).
+8. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` and `nodes[].functions` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail the build verification for missing Chromium).
 9. Set `Scenario: passed` and a final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ### On the `without-scenario` track (gates and traceability)
@@ -110,7 +110,7 @@ When all tasks are done and their reviews closed, follow the branch recorded in 
 1. **Run the full verification checks** from `02-constraints.md` on the final tree.
 2. **Confirm every task's tier review is closed** and all acceptance criteria pass.
 3. **Show traceability:** each success criterion S1…Sn → the task that built it → the automated test or gate evidence that proved it.
-4. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
+4. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` and `nodes[].functions` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
 5. Keep `Scenario: n/a (without-scenario track)` and write the final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ## The Continuation Prompt

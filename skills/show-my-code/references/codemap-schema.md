@@ -37,7 +37,27 @@ Every value is plain, single-line text: Markdown and HTML are shown as typed, no
       "kind": "ui",                           // ui | api | logic | data | auth | external | config | job | util
       "summary": "The pages you click around in: note list, editor and search.", // ≤ 140 chars
       "files": ["app/(notes)/page.tsx", "components/"], // 1–8 real paths relative to repo root (dirs end with /), never a sensitive file
-      "loc": 3200                             // OPTIONAL — omit it: the build counts the lines in `files`
+      "loc": 3200,                            // OPTIONAL — omit it: the build counts the lines in `files`
+      "apis": [                               // OPTIONAL: 0–12 API endpoints used/defined by this node (from Postman .json / Markdown .md docs; never probe live APIs)
+        {
+          "method": "GET",                    // GET | POST | PUT | PATCH | DELETE | HEAD | OPTIONS | WS | GRAPHQL
+          "path": "/api/v1/notes",            // ≤ 120 chars (route path only, never secrets/internal hosts)
+          "source": "docs/api.postman.json",  // OPTIONAL: ≤ 120 chars (doc file where contract is defined)
+          "params": "page, limit, search",    // OPTIONAL: ≤ 160 chars (query/path/body parameters)
+          "response": "{ data: Note[], total }", // OPTIONAL: ≤ 180 chars (response shape / error states)
+          "purpose": "Fetch paginated notes"  // OPTIONAL: ≤ 120 chars
+        }
+      ],
+      "functions": [                          // OPTIONAL: 0–16 key functions & call flows in this node
+        {
+          "name": "fetchNotes",               // ≤ 64 chars
+          "file": "lib/notes-api.ts",         // OPTIONAL: relative path inside repo (non-sensitive)
+          "params": "(filter: NoteFilter, signal?: AbortSignal)", // OPTIONAL: ≤ 160 chars
+          "returns": "Promise<NotePage>",     // OPTIONAL: ≤ 120 chars
+          "logic": "Normalizes query params, calls GET /api/v1/notes, maps DTO to UI model, throws typed ApiError on failure.", // ≤ 260 chars
+          "calls": ["buildQuery", "http.get", "mapNoteDto"] // OPTIONAL: 0–10 called functions in order, each ≤ 64 chars
+        }
+      ]
     }
   ],
   "edges": [                                  // REQUIRED; [] if parts never call each other

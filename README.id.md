@@ -153,7 +153,7 @@ Opsi yang tidak disebutkan di prompt akan ditanyakan **satu per satu** lewat ala
 | Opsi | Nilai | Berlaku untuk | Fungsi |
 |---|---|---|---|
 | **Track** | `with-scenario` · `without-scenario` | Semua 4 conductor | Sertakan atau lewati tahap 5 (`03-test-scenario.md`) |
-| **Codemap** | `with-codemap` · `without-codemap` | Semua 4 conductor | Baca peta `.show-my-code/` sebelum tahap 3 dan perbarui peta modul terdampak di akhir build (default `--no-video`) |
+| **Codemap** | `with-codemap` · `without-codemap` | Semua 4 conductor | Baca peta AS-IS `.show-my-code/` sebelum tahap 3, render blueprint TO-BE (`.show-my-code/plans/<initiative>/`) di tahap 3 untuk verifikasi visual logic sebelum coding, lalu perbarui peta AS-IS modul di akhir build (default `--no-video`) |
 | **Type** | `feature` · `refactor` | `frontend-*` | UI/alur baru vs refactor tanpa ubah perilaku |
 | **Integration** | `api-integrated` · `mock-only` | `frontend-*` | Wiring dari dokumen `.json`/`.md` (nol mock tertinggal) vs slicing UI dengan mock lokal |
 
@@ -179,11 +179,12 @@ Ingin folder lain? Tambahkan `Initiative artifacts: design/` di `AGENTS.md` atau
 
 ```text
 .show-my-code/
-├── scan.json & codemap.json         Level 1: overview sistem/domain (6–12 domain terkelompok)
+├── scan.json & codemap.json         Level 1 (AS-IS): overview sistem/domain (6–12 domain terkelompok)
 ├── index.html, report.pdf, map.*    peta HTML interaktif, PDF 1 halaman, gambar PNG/SVG
+├── plans/<initiative>/              TO-BE Blueprint: rancangan logic & alur untuk verifikasi visual di Stage 3
 └── modules/
     ├── INDEX.md                     registry semua modul (slug, path, domain, status, updated)
-    └── <module-slug>/               Level 2: peta detail internal per modul (6–9 node)
+    └── <module-slug>/               Level 2 (AS-IS): peta detail internal per modul (6–9 node)
 ```
 
 ---

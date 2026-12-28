@@ -538,4 +538,26 @@ dialog.keys { width: min(640px, calc(100vw - 48px)); }
 .smc-doc .smc-svg .smc-node-sub { font-size: 11.5px; }
 .smc-doc .smc-svg .smc-col-label, .smc-doc .smc-svg .smc-col-count { font-size: 15px; }
 
+/* API & Function detail cards inside detailsPart */
+.dt-cards { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dt-card { padding: 8px 10px; border-radius: 8px; background: var(--smc-surface-1); border: 1px solid var(--smc-hairline); display: flex; flex-direction: column; gap: 5px; }
+.dt-card-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dt-method { flex: 0 0 auto; font: 600 10px/1 var(--smc-mono); padding: 3px 5px; border-radius: 4px; letter-spacing: 0.3px; background: var(--smc-surface-3); color: var(--smc-ink); }
+.dt-method.m-get { background: rgba(76, 183, 130, 0.16); color: #4cb782; }
+.dt-method.m-post { background: rgba(38, 181, 206, 0.16); color: #26b5ce; }
+.dt-method.m-put, .dt-method.m-patch { background: rgba(242, 201, 76, 0.16); color: #f2c94c; }
+.dt-method.m-delete { background: rgba(242, 109, 109, 0.16); color: #f26d6d; }
+.dt-ep { flex: 1 1 auto; min-width: 0; font: 500 11.5px/1.35 var(--smc-mono); color: var(--smc-ink); overflow-wrap: anywhere; }
+.dt-card-p { margin: 0; font: 400 12px/1.45 var(--smc-font); color: var(--smc-ink-muted); overflow-wrap: anywhere; }
+.dt-kv { display: flex; align-items: baseline; gap: 6px; font: 400 11px/1.4 var(--smc-font); min-width: 0; }
+.dt-kv .k { flex: 0 0 auto; font: 500 10.5px/1.3 var(--smc-font); color: var(--smc-ink-tertiary); min-width: 52px; }
+.dt-kv .v { flex: 1 1 auto; min-width: 0; font: 400 11px/1.4 var(--smc-mono); color: var(--smc-ink-subtle); overflow-wrap: anywhere; }
+.dt-fn-sig { min-width: 0; }
+.dt-fn-name { font: 500 11.5px/1.4 var(--smc-mono); color: var(--smc-ink); overflow-wrap: anywhere; }
+.dt-fn-calls { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font: 400 11px/1.4 var(--smc-mono); }
+.dt-fn-calls .k { font: 500 10.5px/1.3 var(--smc-font); color: var(--smc-ink-tertiary); min-width: 52px; }
+.dt-fn-calls .chain { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--smc-ink-subtle); }
+.dt-fn-calls .chain code { padding: 1px 5px; border-radius: 4px; background: var(--smc-surface-2); color: var(--smc-ink-muted); font-size: 10.5px; }
+.dt-fn-calls .ar { color: var(--smc-ink-tertiary); font-size: 10px; }
+
 .smc-static *, .smc-static *::before, .smc-static *::after, .smc-static::backdrop { transition: none !important; animation: none !important; }

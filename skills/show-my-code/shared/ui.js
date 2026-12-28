@@ -288,6 +288,8 @@
     m.column = function (id) { var n = L.nodes[id]; return n ? (L.columns[n.col] || {}) : {}; };
     m.kindLabel = function (k) { return KIND[k] || (k ? str(k).charAt(0).toUpperCase() + str(k).slice(1) : 'Part'); };
     m.files = function (id) { return (Array.isArray(m.nd(id).files) ? m.nd(id).files : []).map(str).filter(Boolean); };
+    m.apis = function (id) { return (Array.isArray(m.nd(id).apis) ? m.nd(id).apis : []).filter(function (a) { return a && a.method && a.path; }); };
+    m.functions = function (id) { return (Array.isArray(m.nd(id).functions) ? m.nd(id).functions : []).filter(function (fn) { return fn && fn.name && fn.logic; }); };
     m.neighbors = {}; m.outs = {}; m.ins = {};
     nodeIds.forEach(function (id) { m.neighbors[id] = new Set(); m.outs[id] = []; m.ins[id] = []; });
     L.edges.forEach(function (e) {
@@ -864,6 +866,75 @@
       fs.appendChild(ul);
       body.appendChild(fs);
     }
+    var apis = m.apis(id);
+    if (apis.length) {
+      var as = dsec('APIs used', apis.length);
+      var al = h('ul', 'dt-cards');
+      apis.forEach(function (a) {
+        var li = h('li', 'dt-card api-card');
+        var top = h('div', 'dt-card-head');
+        var method = str(a.method).toUpperCase();
+        top.appendChild(h('span', 'dt-method m-' + method.toLowerCase(), method));
+        top.appendChild(h('code', 'dt-ep', str(a.path)));
+        top.appendChild(button({ variant: 'ghost', size: 'sm', iconOnly: true, icon: 'copy', ariaLabel: 'Copy endpoint ' + method + ' ' + a.path, tip: 'Copy endpoint', attrs: { 'data-copy': method + ' ' + a.path } }));
+        li.appendChild(top);
+        if (a.purpose) li.appendChild(h('p', 'dt-card-p', a.purpose));
+        if (a.params) {
+          var kp = h('div', 'dt-kv');
+          kp.appendChild(h('span', 'k', 'Params'));
+          kp.appendChild(h('code', 'v', a.params));
+          li.appendChild(kp);
+        }
+        if (a.response) {
+          var kr = h('div', 'dt-kv');
+          kr.appendChild(h('span', 'k', 'Response'));
+          kr.appendChild(h('code', 'v', a.response));
+          li.appendChild(kr);
+        }
+        if (a.source) {
+          var ks = h('div', 'dt-kv');
+          ks.appendChild(h('span', 'k', 'Doc'));
+          ks.appendChild(h('code', 'v', a.source));
+          li.appendChild(ks);
+        }
+        al.appendChild(li);
+      });
+      as.appendChild(al);
+      body.appendChild(as);
+    }
+    var fns = m.functions(id);
+    if (fns.length) {
+      var fnsSec = dsec('Functions & logic', fns.length);
+      var fnsList = h('ul', 'dt-cards');
+      fns.forEach(function (fn) {
+        var li = h('li', 'dt-card fn-card');
+        var sig = h('div', 'dt-fn-sig');
+        var sigText = str(fn.name) + (fn.params ? str(fn.params) : '()') + (fn.returns ? ' \u2192 ' + str(fn.returns) : '');
+        sig.appendChild(h('code', 'dt-fn-name', sigText));
+        li.appendChild(sig);
+        if (fn.file) {
+          var kf = h('div', 'dt-kv');
+          kf.appendChild(h('span', 'k', 'File'));
+          kf.appendChild(h('code', 'v', fn.file));
+          li.appendChild(kf);
+        }
+        li.appendChild(h('p', 'dt-card-p', fn.logic));
+        if (Array.isArray(fn.calls) && fn.calls.length) {
+          var kc = h('div', 'dt-fn-calls');
+          kc.appendChild(h('span', 'k', 'Calls'));
+          var chain = h('span', 'chain');
+          fn.calls.forEach(function (c, ci) {
+            if (ci > 0) chain.appendChild(h('span', 'ar', '\u2192'));
+            chain.appendChild(h('code', null, str(c)));
+          });
+          kc.appendChild(chain);
+          li.appendChild(kc);
+        }
+        fnsList.appendChild(li);
+      });
+      fnsSec.appendChild(fnsList);
+      body.appendChild(fnsSec);
+    }
     if (m.outs[id].length) {
       var ts = dsec('Talks to', m.outs[id].length);
       var tl = h('ul', 'dt-rows');
@@ -999,8 +1070,12 @@
         var sm = lm ? null : matchAll(str(m.nd(id).summary), terms, false);
         var fm = null;
         if (!lm && !sm) m.files(id).some(function (f) { fm = matchAll(f, terms, false); return !!fm; });
-        if (!lm && !sm && !fm) return;
-        parts.push({ kind: 'part', id: id, label: m.label(id), idx: lm ? lm.idx : [], score: lm ? lm.score + 500 : (sm ? sm.score * 0.4 : fm.score * 0.3) - order * 0.01 });
+        var am = null;
+        if (!lm && !sm && !fm) m.apis(id).some(function (a) { am = matchAll(str(a.method) + ' ' + str(a.path) + ' ' + str(a.purpose), terms, false); return !!am; });
+        var fnm = null;
+        if (!lm && !sm && !fm && !am) m.functions(id).some(function (fn) { fnm = matchAll(str(fn.name) + ' ' + str(fn.logic), terms, false); return !!fnm; });
+        if (!lm && !sm && !fm && !am && !fnm) return;
+        parts.push({ kind: 'part', id: id, label: m.label(id), idx: lm ? lm.idx : [], score: lm ? lm.score + 500 : (sm ? sm.score * 0.4 : (fm ? fm.score * 0.3 : (am ? am.score * 0.35 : fnm.score * 0.3))) - order * 0.01 });
       });
       parts.sort(function (a, b) { return b.score - a.score; });
       m.flows.forEach(function (f, fi) {

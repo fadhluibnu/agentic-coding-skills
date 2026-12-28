@@ -9,7 +9,7 @@ description: Turns a whole codebase or individual modules (including large repos
 
 A read-only local visualization skill (adapted from `felipesalinasr/show-my-code`, MIT) that turns a codebase—or individual modules inside a large codebase—into plain-language visual artifacts saved under `<repo>/.show-my-code/`:
 
-- `index.html`: interactive map with clickable parts, guided user flows, search, and an Export menu.
+- `index.html`: interactive map with clickable parts, canvas API/function badges, detailed side panel (APIs from Postman/Markdown docs + per-file function signatures, params, logic & call flows), guided user flows, search (`Ctrl+K`/`⌘K`), and an Export menu.
 - `report.pdf` & `report.png`: a one-page print-friendly summary report and its 2× preview.
 - `map.png`, `map-light.png`, `map.svg`: dark/light 2× raster images and vector SVG.
 - `video.mp4` & `video.jpg` *(optional)*: 30–60s explainer video and poster frame. This lightweight distribution omits bundled music files (`assets/music/` is removed), so videos are silent by default; pass `--music <local-audio-file>` if audio is wanted.
@@ -18,11 +18,13 @@ Because each map caps at **12 nodes** for readability, repositories with many mo
 
 ```text
 <repo>/.show-my-code/
-├── scan.json & codemap.json         # Level 1: System / domain overview (6–12 grouped domains)
+├── scan.json & codemap.json         # Level 1 (AS-IS): System / domain overview (6–12 grouped domains)
 ├── index.html, report.pdf, map.*    # High-level architecture map
+├── plans/
+│   └── <initiative>/                # TO-BE Blueprint: planned architecture & flows for Stage 3 verification
 └── modules/
     ├── INDEX.md                     # Registry of all modules (slug, path, domain, status, updated)
-    └── <module-slug>/               # Level 2: Detailed internal map per module (6–9 nodes)
+    └── <module-slug>/               # Level 2 (AS-IS): Detailed internal map per module (6–9 nodes)
         ├── scan.json & codemap.json
         ├── index.html, report.pdf
         └── map.png, map-light.png, map.svg
@@ -76,9 +78,10 @@ Determine the mode from the user's request (or from the calling conductor):
 
 | Mode | Output directory | Best for |
 |---|---|---|
-| **1. Overview Mode** | `<repo>/.show-my-code/` | Whole repo → 6–12 grouped domains + creates/updates `modules/INDEX.md` |
-| **2. Single Module Mode** | `<repo>/.show-my-code/modules/<module-slug>/` | Deep dive or update for 1 specific module (6–9 internal nodes) |
+| **1. Overview Mode** | `<repo>/.show-my-code/` | Whole repo (AS-IS) → 6–12 grouped domains + creates/updates `modules/INDEX.md` |
+| **2. Single Module Mode** | `<repo>/.show-my-code/modules/<module-slug>/` | Deep dive or update for 1 specific module (AS-IS, 6–9 internal nodes) |
 | **3. Batch / Refresh Mode** | `<repo>/.show-my-code/modules/<module-slug>/` (in batches) | Mapping or rebuilding many modules (including **100+ modules**) safely across sessions |
+| **4. Planned Blueprint Mode (TO-BE)** | `<repo>/.show-my-code/plans/<initiative>/` | Visual verification of planned logic, components, and flows at the end of Stage 3 (`01-spec.md`) before coding |
 
 If `<repo>/.show-my-code/` already exists, verify first that it contains no symlinks (`find "<repo>/.show-my-code" -type l` on POSIX, or PowerShell `Get-ChildItem -Recurse` checking `LinkType`) and is not git-tracked (`git -C "<repo>" ls-files .show-my-code`) — if either is true, stop and ask the user before writing.
 
@@ -122,6 +125,8 @@ Use when focusing on one module (`<module-dir>`, e.g. `src/modules/orders`) with
    - `project.name`: module display name (≤ 32 chars).
    - **6–9 internal nodes** (max 12), representing the module's real parts (pages/components, hooks/state, service/API client, domain logic, models/data, external boundaries).
    - `files`: relative to `<repo>/<module-dir>` (because `--repo` points to `<module-dir>`), never pointing outside `<module-dir>`.
+   - `apis` *(recommended whenever the module calls or defines endpoints)*: populate `method`, `path`, `source` (Postman `.json` or Markdown `.md` doc path, read-only — never probe live APIs), `params`, `response`, and `purpose`. Shown directly on the canvas card and in full in the Details panel.
+   - `functions` *(recommended for every logic/UI/API node)*: populate key functions per file with `name`, `file`, `params`, `returns`, `logic` (step-by-step behavior), and `calls` (ordered function call chain). Shown as a badge on the canvas card and as full expandable cards in the Details panel.
    - `flows`: 1–3 concrete user/data flows through the module.
    - `highlights`: up to 3 non-obvious facts (e.g., shared boundaries, cross-module dependencies).
 4. **Validate and build with `--repo "<repo>/<module-dir>"`:**
@@ -141,6 +146,26 @@ Never try to deeply read and generate maps for 100+ modules in a single context 
 3. **Run Mode 2 per module in the batch.** If the host agent supports parallel read-only subagents, dispatch one subagent per module to analyze and draft facts (still obeying the read-only & sensitive-file brief), then write/validate/build each module's `codemap.json`.
 4. **Checkpoint after every batch:** update `modules/INDEX.md`, report mapped/remaining/failed counts, and give a short `text` continuation prompt so the next session can pick up the remaining `unmapped` or `stale` modules cold.
 5. **Update the Level 1 overview map** once a batch adds, removes, or restructures top-level domains or cross-domain flows.
+
+## Mode 4: Planned Blueprint Mode (TO-BE — Stage 3 Verification)
+
+Use at the end of Stage 3 (`01-spec.md`) when `Codemap: with-codemap` is active so the user can visually verify the planned logic, boundaries, and flows before approving `01-spec.md` and writing `04-plan.md`. Writing to `.show-my-code/plans/<initiative>/` keeps planned blueprints strictly separate from AS-IS codebase maps (`.show-my-code/` and `.show-my-code/modules/<module-slug>/`).
+
+1. **Draft `<repo>/.show-my-code/plans/<initiative>/codemap.json`** from the drafted `01-spec.md` (and any AS-IS context) following `references/codemap-schema.md`:
+   - `project.name`: `<initiative> (Planned)` (≤ 32 chars).
+   - **4–12 nodes** representing the planned components, services, state/data layers, and external boundaries.
+   - `files`: planned or existing repo-relative paths (paths that do not exist yet only produce non-blocking warnings in `validate.mjs` and have `loc` omitted automatically).
+   - `apis`: planned endpoints traced strictly from the project's Postman `.json` or Markdown `.md` API docs (`method`, `path`, `source`, `params`, `response`, `purpose`) — never probe live APIs.
+   - `functions`: planned functions per node/file with `name`, `file`, `params`, `returns`, `logic`, and `calls` so the user can verify the exact logic and call sequence before coding.
+   - `flows`: 1–4 planned end-to-end user/logic journeys the user needs to verify.
+   - `highlights`: up to 3 key architectural decisions or trade-offs from `01-spec.md`.
+2. **Validate and render (`--no-video` default):**
+   ```bash
+   node "$SKILL_DIR/scripts/validate.mjs" "<repo>/.show-my-code/plans/<initiative>/codemap.json" --repo "<repo>"
+   node "$SKILL_DIR/scripts/build.mjs" "<repo>/.show-my-code/plans/<initiative>" --repo "<repo>" --no-video
+   ```
+   Fix all **errors** (warnings for not-yet-created planned file paths are expected and safe).
+3. **Present for visual verification:** open `<repo>/.show-my-code/plans/<initiative>/index.html` (or give the exact path + `report.pdf`) alongside the Stage 3 summary so the user can click through nodes and guided flows and confirm the logic before approving `01-spec.md`.
 
 ## Video Option (Optional)
 

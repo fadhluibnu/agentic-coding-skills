@@ -56,6 +56,23 @@
     return f.length > 48 ? '\u2026' + f.slice(-47) : f;
   }
 
+  function metaLabel(node) {
+    var apis = Array.isArray(node.apis) ? node.apis : [];
+    var fns = Array.isArray(node.functions) ? node.functions : [];
+    if (!apis.length && !fns.length) return '';
+    var parts = [];
+    if (apis.length) {
+      var first = apis[0];
+      var ep = (first.method ? first.method + ' ' : '') + (first.path || '');
+      if (ep.length > 26) ep = ep.slice(0, 25) + '\u2026';
+      parts.push(apis.length > 1 ? ep + ' +' + (apis.length - 1) : ep);
+    }
+    if (fns.length) {
+      parts.push(fns.length + (fns.length === 1 ? ' fn' : ' fns'));
+    }
+    return parts.join(' \u00b7 ');
+  }
+
   // Fit a <text> into maxW: first shrink the font (down to minPx), then trim.
   // fromStart=true trims the beginning (keeps the useful end of file paths).
   // Needs a rendered document; silently does nothing otherwise.
@@ -171,15 +188,27 @@
       el('rect', { class: 'smc-node-icon-bg', x: 0.5, y: 0.5, width: ic - 1, height: ic - 1, rx: 8, fill: hexA(n.color, 0.1), stroke: hexA(n.color, 0.22) }, iconG);
       el('path', { d: ICONS[data.kind] || ICONS.util, transform: 'translate(7,7) scale(0.75)', fill: 'none', stroke: n.color, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, iconG);
       var tx0 = icx + ic + 12;
-      var label = el('text', { class: 'smc-node-label', x: tx0, y: n.h / 2 - 2.5 }, g);
+      var metaText = metaLabel(data);
+      var hasMeta = Boolean(metaText);
+      var labelY = hasMeta ? 27 : (n.h / 2 - 2.5);
+      var subY = hasMeta ? 44 : (n.h / 2 + 14);
+      var label = el('text', { class: 'smc-node-label', x: tx0, y: labelY }, g);
       label.textContent = truncate(data.label || id, 26);
-      var sub = el('text', { class: 'smc-node-sub', x: tx0, y: n.h / 2 + 14 }, g);
+      var sub = el('text', { class: 'smc-node-sub', x: tx0, y: subY }, g);
       sub.textContent = subLabel(data);
       // Remember the full text and the fit budget, so refit() can redo it once web fonts apply.
       label.setAttribute('data-full', label.textContent); label.setAttribute('data-fit', [n.w - tx0 - 12, 13, 0].join(','));
       sub.setAttribute('data-full', sub.textContent); sub.setAttribute('data-fit', [n.w - tx0 - 12, 10, 1].join(','));
       if (opts.fit !== false) { fitText(label, n.w - tx0 - 12, 13, false); fitText(sub, n.w - tx0 - 12, 10, true); }
-      nodes[id] = { g: g, bg: bg, icon: iconG, label: label, sub: sub, glow: glow };
+      var meta = null;
+      if (hasMeta) {
+        meta = el('text', { class: 'smc-node-meta', x: tx0, y: 65, fill: n.color }, g);
+        meta.textContent = metaText;
+        meta.setAttribute('data-full', metaText);
+        meta.setAttribute('data-fit', [n.w - tx0 - 12, 9.5, 0].join(','));
+        if (opts.fit !== false) fitText(meta, n.w - tx0 - 12, 9.5, false);
+      }
+      nodes[id] = { g: g, bg: bg, icon: iconG, label: label, sub: sub, meta: meta, glow: glow };
     });
 
     return {
@@ -197,7 +226,7 @@
     if (!refs || !refs.nodes) return;
     Object.keys(refs.nodes).forEach(function (id) {
       var r = refs.nodes[id];
-      [r.label, r.sub].forEach(function (t) {
+      [r.label, r.sub, r.meta].forEach(function (t) {
         if (!t || !t.hasAttribute('data-full')) return;
         var f = String(t.getAttribute('data-fit') || '').split(',').map(Number);
         if (!(f[0] > 0)) return;
