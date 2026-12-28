@@ -26,7 +26,7 @@ It is a conductor, like `define-and-plan`. It does not replace the skills it rou
 
 ## Before the First Task
 
-1. **Read, in this order:** `STATUS.md`, `04-plan.md`, `02-constraints.md`, and—if `STATUS.md` shows `Track: with-scenario`—`03-test-scenario.md`. Read the spec section a task cites when you reach that task — not the whole spec up front.
+1. **Read, in this order:** `STATUS.md` (note `Track` and `Codemap`), `04-plan.md`, `02-constraints.md`, and—if `STATUS.md` shows `Track: with-scenario`—`03-test-scenario.md`. Read the spec section a task cites when you reach that task — not the whole spec up front.
 2. **Check the gates run.** Run the project's fast and task-level checks once on the untouched tree. A red start is a finding to report, not something to build on.
 3. **Settle the commit policy once.** Ask whether you commit per task, or the user commits themselves, and record the answer in `STATUS.md`. Never commit or push on your own initiative when the user prefers to do it. Never skip hooks.
 4. **Add the Build progress section** to `STATUS.md`:
@@ -43,7 +43,7 @@ Current task: <n>
 | 2 | Log in | 2b | in review | cycle 1 | 2 findings open |
 | 3 | Task list | 1 | not started | | |
 
-Scenario: not run · Findings: — · Cleanup: pending   <!-- or "Scenario: n/a (without-scenario track)" -->
+Scenario: not run · Codemap: pending · Findings: — · Cleanup: pending   <!-- or "Scenario: n/a (without-scenario track)" / "Codemap: n/a (without-codemap)" -->
 ```
 
 ## The Task Loop
@@ -66,7 +66,7 @@ Load by the kind of work, not all at once. A skill that isn't relevant to the ta
 | Moment | Load |
 |---|---|
 | Every task that writes code | `incremental-implementation`, `test-driven-development` |
-| Start of a task in unfamiliar code, or when output quality drops | `context-engineering` |
+| Start of a task in unfamiliar code, when output quality drops, or to apply Token-Saver Tool Routing (`agy-fast`, `context-mode`, `rtk` when available) | `context-engineering` |
 | Using a framework or library API you're not certain of | `source-driven-development` |
 | Designing an API, module boundary, or type contract | `api-and-interface-design` |
 | Building or changing UI | `frontend-ui-engineering` |
@@ -75,6 +75,7 @@ Load by the kind of work, not all at once. A skill that isn't relevant to the ta
 | Untrusted input, auth, secrets, uploads, or any Tier 2 task | `security-and-hardening` |
 | `02-constraints.md` has a performance budget, or a measured regression | `performance-optimization` |
 | Reviewing a finished task | `tiered-review`, which in turn loads `code-review-and-quality` and, at Tier 2, `doubt-driven-development` |
+| Refreshing overview or per-module maps (`Codemap: with-codemap`) | `show-my-code` *(read-only, `--no-video` default)* |
 
 ## When Reality Disagrees With the Plan
 
@@ -101,21 +102,23 @@ When all tasks are done and their reviews closed, follow the branch recorded in 
 5. **Run the full checks** (the task-level and full commands from `02-constraints.md`).
 6. **Clean up** the test data the scenario created.
 7. **Show traceability:** each success criterion S1…Sn → the task that built it → the scenario step that proved it.
-8. Set `Scenario: passed` and a final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
+8. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail the build verification for missing Chromium).
+9. Set `Scenario: passed` and a final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ### On the `without-scenario` track (gates and traceability)
 
 1. **Run the full verification checks** from `02-constraints.md` on the final tree.
 2. **Confirm every task's tier review is closed** and all acceptance criteria pass.
 3. **Show traceability:** each success criterion S1…Sn → the task that built it → the automated test or gate evidence that proved it.
-4. Keep `Scenario: n/a (without-scenario track)` and write the final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
+4. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
+5. Keep `Scenario: n/a (without-scenario track)` and write the final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ## The Continuation Prompt
 
 After any reply that finishes a task or stops at a checkpoint, close with a copy-paste block for a new session, fenced as `text` (not `bash` — it is a prompt):
 
 ````text
-Continue the initiative "<initiative>" — Build & Verify.
+Continue the initiative "<initiative>" — Build & Verify (Track: <with-scenario | without-scenario>, Codemap: <with-codemap | without-codemap>).
 Read first: <folder>/STATUS.md (Build progress), then 04-plan.md.
 Done: Task <n> (<title>), Tier <t>, verified: <one-line evidence>.
 Next: Task <n+1> (<title>), Tier <t>. [Needs approval: <ask-first item>]  
@@ -155,5 +158,6 @@ Ask me through the question tool, one question at a time.
 - [ ] Every checkpoint was reported and approved before moving on
 - [ ] On `with-scenario`: the live scenario ran, results and findings are written in `03-test-scenario.md`, fixes were re-verified by a second run, and test data was cleaned up. On `without-scenario`: the full verification checks from `02-constraints.md` passed on the final tree
 - [ ] Every success criterion traces to a task and to scenario evidence (on `with-scenario`) or automated test/gate evidence (on `without-scenario`)
+- [ ] On `with-codemap`: affected module map(s) and `modules/INDEX.md` were refreshed (or skipped with reason recorded). On `without-codemap`: `Codemap: n/a (without-codemap)` kept in `STATUS.md`
 - [ ] Commit policy was followed; nothing was released by you
 - [ ] `STATUS.md` ends at `Verified — ready for the user's release decision`

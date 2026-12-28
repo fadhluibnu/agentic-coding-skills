@@ -9,9 +9,9 @@
   "plugins": [
     {
       "name": "agentic-coding-skills",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "./",
-      "description": "21 skills for Define & Planning and Build & Verify: interview, spec, constraints, live test scenario, task plan, tiered review, and incremental build — one saved file per stage, resumable across sessions.",
+      "description": "24 skills for Define & Planning, Build & Verify, and local codebase/module visualization (`show-my-code`): interview, spec, constraints, live test scenario, task plan, tiered review, incremental build, and optional codemaps — one saved file per stage, resumable across sessions.",
       "homepage": "https://github.com/fadhluibnu/agentic-coding-skills",
       "license": "MIT",
       "keywords": ["skills", "agents", "planning", "spec", "workflow", "tdd", "code-review", "test-scenario"]

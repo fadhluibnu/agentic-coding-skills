@@ -1,6 +1,6 @@
 {
   "name": "agentic-coding-skills",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A field-tested workflow for AI coding agents: define and plan before you build, verify before you call it done — interview, spec, constraints, live test scenario, task plan, tiered review, and incremental build, with resumable progress.",
   "author": {
     "name": "Fadhlu Ibnu",

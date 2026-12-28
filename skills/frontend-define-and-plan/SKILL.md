@@ -14,7 +14,7 @@ Two non-negotiable rules govern API work throughout this workflow:
 1. **API contracts come strictly from static documentation** — Postman Collection `.json` files or Markdown `.md` API docs provided in or alongside the project.
 2. **Never test, call, or probe any API manually** — do not run `curl`, `wget`, HTTP client scripts, `fetch`, `Invoke-RestMethod`, Postman/Newman CLI, or live browser/network probes against endpoints.
 
-It is configured by three parameters recorded in `STATUS.md`: **`Type`** (`feature` or `refactor`), **`Integration`** (`mock-only` for UI slicing first using local mock data behind a clean data-layer boundary, or `api-integrated` for wiring from Postman `.json` / `.md` docs—or existing codebase contracts on unchanged refactors—with zero leftover mock data or hardcoded potentially-dynamic data in production code), and **`Track`** (`with-scenario` for 6 stages with UI-only mocked flows, or `without-scenario` for 5 stages omitting stage 5). Any parameter omitted from the user's opening prompt is asked interactively, one question at a time, through the host AI agent's structured question tool.
+It is configured by four parameters recorded in `STATUS.md`: **`Type`** (`feature` or `refactor`), **`Integration`** (`mock-only` for UI slicing first using local mock data behind a clean data-layer boundary, or `api-integrated` for wiring from Postman `.json` / `.md` docs—or existing codebase contracts on unchanged refactors—with zero leftover mock data or hardcoded potentially-dynamic data in production code), **`Track`** (`with-scenario` for 6 stages with UI-only mocked flows, or `without-scenario` for 5 stages omitting stage 5), and **`Codemap`** (`with-codemap` to read/update `.show-my-code/` overview and per-module maps via `show-my-code`, or `without-codemap` to skip visual codemaps). Any parameter omitted from the user's opening prompt is asked interactively, one question at a time, through the host AI agent's structured question tool.
 
 ## When to Use
 
@@ -33,13 +33,14 @@ It is configured by three parameters recorded in `STATUS.md`: **`Type`** (`featu
 
 ## Setup Parameters (Ask When Omitted)
 
-Before starting stage 1, confirm these three parameters and record them in `STATUS.md`:
+Before starting stage 1, confirm these four parameters and record them in `STATUS.md`:
 
 | Parameter | Options | Notes |
 |---|---|---|
 | **Type** | `feature` · `refactor` | `feature` = new UI/flow. `refactor` = restructure existing components/hooks/state with zero behavior regression (`S1…Sn` focuses on behavior parity and target structure; stages 1–2 may be brief). |
 | **Integration** | `api-integrated` · `mock-only` | `mock-only` = UI slicing with local mock data behind a clean data/hook abstraction. `api-integrated` = wired to real API contracts (zero leftover production mocks). On `refactor` with unchanged API contracts, `API docs:` may be `existing codebase (no contract change)`. |
 | **Track** | `with-scenario` · `without-scenario` | `with-scenario` = 6 stages (includes UI-only mocked scenario). `without-scenario` = 5 stages, omitting stage 5 (typically `(Recommended)` for `refactor`). |
+| **Codemap** | `with-codemap` · `without-codemap` | `with-codemap` = read/build `.show-my-code/` overview and module maps via `show-my-code` (read-only, zero API testing; `(Recommended)` for existing or multi-module repos). `without-codemap` = skip visual codemaps. |
 
 **Interactive prompting rule (agent-neutral):**
 - If the user already specified a parameter in their prompt (e.g., `without-scenario`, `mock-only`, `api-integrated`, `refactor`, or `feature`), record it directly and **do not ask for it again**.
@@ -83,6 +84,12 @@ Run in this order. Do not reorder, merge, or skip stages on your own.
 - **Choosing the track:** Use the user's prompt choice directly if stated (e.g., `without-scenario` or `with-scenario`). Otherwise, ask via the host agent's structured question tool as described in **Setup Parameters**, putting the best fit first as `(Recommended)` (`without-scenario` is typically recommended for `refactor`).
 - **Switching tracks mid-initiative:** Requires explicit user approval; append a row to `Decisions`, update `Track:` in `STATUS.md`, and mark `04-plan.md` as `needs re-check` if already written.
 
+### Codemap Option (`with-codemap` vs `without-codemap`)
+
+- **`with-codemap`:** before drafting `01-spec.md` (stage 3), check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and `.show-my-code/modules/<module-slug>/codemap.json` for any module touched by the frontend feature or refactor. Read existing maps as architectural context; if missing or stale, offer/run the `show-my-code` skill (Single Module Mode or Overview Mode, `--no-video`). It is strictly read-only and performs zero API calls or probes. If Playwright/Chromium setup is missing, ask before running setup or continue without blocking planning.
+- **`without-codemap`:** do not read, create, or invoke `show-my-code` during planning or build.
+- **Switching `Codemap` mid-initiative:** Requires explicit user approval; append a row to `Decisions` and update `Codemap:` in `STATUS.md`.
+
 ## Where Files Live
 
 Resolve the initiative folder in this order and use the first that applies:
@@ -103,7 +110,7 @@ Create it at the start of stage 1 and update it **before ending every reply that
 ```markdown
 # Initiative: <name>
 
-Slug: <initiative> · Workflow: frontend · Type: <feature | refactor> · Integration: <mock-only | api-integrated> · Track: <with-scenario | without-scenario> · API docs: <path(s) | existing codebase (no contract change) | none (mock-only slicing)> · Started: <date> · Last updated: <date>
+Slug: <initiative> · Workflow: frontend · Type: <feature | refactor> · Integration: <mock-only | api-integrated> · Track: <with-scenario | without-scenario> · Codemap: <with-codemap | without-codemap> · API docs: <path(s) | existing codebase (no contract change) | none (mock-only slicing)> · Started: <date> · Last updated: <date>
 
 ## Stage status
 
@@ -136,8 +143,8 @@ Rules:
 
 ## Starting or Resuming
 
-1. Look for existing `STATUS.md` files under the initiative folder. Resume if one matches; ask if several match; if none, agree on the slug and ask for any omitted setup parameters (`Type`, `Integration`, `Track`) one at a time via the host agent's structured question tool, confirm the `API docs` value, create `STATUS.md`, and begin stage 1.
-2. Read `STATUS.md` first, then only the stage files needed plus the recorded API doc `.json`/`.md` files when in stages 3–6.
+1. Look for existing `STATUS.md` files under the initiative folder. Resume if one matches; ask if several match; if none, agree on the slug and ask for any omitted setup parameters (`Type`, `Integration`, `Track`, `Codemap`) one at a time via the host agent's structured question tool, confirm the `API docs` value, create `STATUS.md`, and begin stage 1.
+2. Read `STATUS.md` first, then only the stage files needed plus the recorded API doc `.json`/`.md` files when in stages 3–6. When exploring large frontend repos, follow the Token-Saver Tool Routing rules in the `context-engineering` skill if optional tools (`agy-fast`, `context-mode`, `rtk`) are available.
 3. Do not relitigate settled decisions recorded in `STATUS.md`.
 4. State current status in one line before working.
 
@@ -148,7 +155,7 @@ Rules:
 - After every stage and at plan approval, end with a `text` continuation prompt:
 
 ````text
-Continue the initiative "<initiative>" (Workflow: frontend, Type: <feature | refactor>, Integration: <mock-only | api-integrated>, Track: <with-scenario | without-scenario>).
+Continue the initiative "<initiative>" (Workflow: frontend, Type: <feature | refactor>, Integration: <mock-only | api-integrated>, Track: <with-scenario | without-scenario>, Codemap: <with-codemap | without-codemap>).
 API docs (read-only, do not call/test APIs): <path(s) | existing codebase (no contract change) | none (mock-only slicing)>.
 Read first: <initiative folder>/STATUS.md, then <latest stage file>.
 Done: <what was just approved, one line>.
@@ -178,15 +185,16 @@ Set all active stages to `approved` (on `without-scenario`, stage 5 stays `not a
 - `02-constraints.md`, `03-test-scenario.md`, or `04-plan.md` specifying live API tests or backend test suites
 - Stage 3 (`01-spec.md`) written without recording the `API docs:` path(s) in `STATUS.md`
 - Application code written or dependencies installed before `04-plan.md` is approved
-- Silently guessing omitted setup parameters (`Type`, `Integration`, `Track`) instead of asking one at a time via the host agent's structured question tool
+- Silently guessing omitted setup parameters (`Type`, `Integration`, `Track`, `Codemap`) instead of asking one at a time via the host agent's structured question tool
 - Asking all omitted setup parameters as a plain text batch when the host agent provides a structured question tool
 - Potentially dynamic data (dropdown options, categories, counters, statuses) planned as hardcoded constants in `api-integrated` mode instead of logged in Open Questions
 - A plan transitioning from `mock-only` to `api-integrated` missing an explicit task to remove production mock data
-- Continuation prompt missing `Workflow: frontend`, `Type`, `Integration`, `Track`, or `API docs`
+- Continuation prompt missing `Workflow: frontend`, `Type`, `Integration`, `Track`, `Codemap`, or `API docs`
 
 ## Verification
 
-- [ ] `STATUS.md` exists with `Workflow: frontend`, `Type`, `Integration`, `Track`, and exact `API docs:` value
+- [ ] `STATUS.md` exists with `Workflow: frontend`, `Type`, `Integration`, `Track`, `Codemap`, and exact `API docs:` value
+- [ ] On `with-codemap`, existing `.show-my-code/` overview/module maps were checked (or `show-my-code` offered) before stage 3
 - [ ] Every setup parameter omitted from the user's prompt was confirmed via the host agent's structured question tool (or plain-text one-at-a-time fallback if unavailable)
 - [ ] On `api-integrated`: all API endpoints, DTOs, and error shapes in `01-spec.md` trace strictly to Postman `.json`/`.md` docs (or `existing codebase (no contract change)` on `Type: refactor`), and **Dynamic API Data** is separated from **Pure UI Constants** (and transitions from `mock-only` to `api-integrated` include a task to remove production mocks)
 - [ ] Zero manual API calls, HTTP probes, or API test runs were executed during planning

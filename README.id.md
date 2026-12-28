@@ -1,157 +1,285 @@
 # Agentic Coding Skills
 
-**Definisikan dan rencanakan sebelum membangun. Buktikan sebelum menyebutnya selesai.** Alur kerja yang sudah teruji di pemakaian nyata untuk agen coding AI, dikemas sebagai skill yang bisa dipasang: wawancara → pertajam ide → spec → standar mutu → skenario uji live → rencana tugas → bangun per irisan tipis → tinjau sesuai risiko → buktikan secara live. Setiap tahap menyimpan satu berkas, jadi pekerjaan tidak hilang saat sesi berakhir.
+**Definisikan dan rencanakan sebelum membangun. Buktikan sebelum menyebutnya selesai.**  
+Alur kerja yang sudah teruji untuk agen coding AI — **24 skill berdiri sendiri** yang mencakup Define & Planning, Build & Verify, Varian Frontend (tanpa pengujian API), dan Visualisasi Codebase/Modul lokal (`show-my-code`), dengan satu berkas per tahap agar progres tidak hilang lintas sesi.
 
 🇬🇧 [Read in English](README.md)
 
+> **Status: v0.2** — 24 skill siap dipakai. Skill rilis & ship direncanakan (lihat [Peta jalan](#peta-jalan)).  
+> Dibangun di atas [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT) dan [felipesalinasr/show-my-code](https://github.com/felipesalinasr/show-my-code) (MIT).
+
+---
+
+## Cara Pasang (Install)
+
+### Opsi 1 — Installer All-In Lintas OS (24 Skill + Stack Hemat Token)
+
+Clone sekali lalu jalankan installer all-in (membutuhkan **Node.js 18+**). Installer ini memasang **24 core skills** dan secara opsional menyiapkan **runtime `show-my-code`**, **`rtk`**, **`context-mode`** *(termasuk konfigurasi atomik `mcp_config.json` untuk Antigravity)*, dan **`agy-fast`** *(khusus Antigravity)* dalam mode *best-effort* — tanpa membundel kode upstream dan tanpa menggagalkan 24 skill utama bila salah satu CLI opsional tidak tersedia:
+
 ```bash
+git clone --depth 1 https://github.com/fadhluibnu/agentic-coding-skills.git
+cd agentic-coding-skills
+
+# macOS / Linux / WSL
+./install.sh --all --dry-run          # pratinjau dulu (tanpa menulis file)
+./install.sh --all                    # pasang 24 skill + stack hemat token
+
+# Windows PowerShell
+.\install.ps1 -All -DryRun            # pratinjau dulu (tanpa menulis file)
+.\install.ps1 -All                    # pasang 24 skill + stack hemat token
+```
+
+Flag utama (`install.sh` / `node scripts/install.mjs` / `install.ps1`):
+- `--agent <list>` / `-Agent`: `antigravity`, `claude`, `codex`, `cursor`, `gemini`, `shared`, atau `all` (pisah koma, default `all`)
+- `--scope <global|project>` / `-Scope`: pasang ke folder global user atau lokal proyek (default `global`)
+- `--workspace <path>` / `-Workspace`: folder proyek target untuk `--scope project` dan konfigurasi MCP `context-mode` Antigravity
+- `--skip-codemap` · `--skip-rtk` · `--skip-context-mode` · `--skip-agy-fast` · `--skip-token-stack`
+- `--dry-run` / `-DryRun`: tampilkan rencana instalasi tanpa menulis file atau menjalankan perintah eksternal
+
+| Komponen | Agen | Cara pemasangan (best-effort) |
+|---|---|---|
+| **24 Core Skills** | Semua | Menyalin 24 folder skill (tanpa `node_modules/`, menjaga skill lain tetap utuh) |
+| **Runtime `show-my-code`** | Semua | Menjalankan `show-my-code/install.sh --here` (Playwright, GSAP, headless Chromium) |
+| **`rtk`** | Claude, Cursor, Codex, Gemini | Memasang `rtk` resmi (`winget` / `brew`) bila belum ada + `rtk init -g` |
+| **`context-mode`** | Antigravity, Claude, Codex, Gemini, Cursor | Antigravity: pasang paket npm resmi `context-mode` ke prefix lokal khusus + patch atomik `mcp_config.json`. Agen lain: daftar lewat CLI agen atau cetak perintah manual |
+| **`agy-fast`** | **Khusus Antigravity** | Clone resmi `INK-Q/agy-fast` ke `~/.gemini/config/plugins/agy-fast` (otomatis dilewati untuk agen lain) |
+
+### Opsi 2 — Skills Saja via `skills` CLI
+
+Kompatibel dengan Claude Code, Antigravity, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, dan agen lain yang mendukung format `SKILL.md`:
+
+```bash
+# Pasang semua 24 skill secara global (untuk semua proyek)
+npx skills add fadhluibnu/agentic-coding-skills -g
+
+# Atau pasang hanya di proyek saat ini
 npx skills add fadhluibnu/agentic-coding-skills
+
+# Lihat daftar skill dulu, atau pasang satu skill saja
+npx skills add fadhluibnu/agentic-coding-skills --list
+npx skills add fadhluibnu/agentic-coding-skills --skill define-and-plan
 ```
 
-> **Status: v0.1, Define & Planning dan Build & Verify** (23 skill). Skill rilis & ship direncanakan (lihat [Peta jalan](#peta-jalan)).
-> Dibangun di atas [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT), lihat [apa bedanya](#apa-bedanya-dengan-agent-skills).
+Setiap skill bersifat *self-contained*, jadi memasang satu skill saja tetap membawa berkas referensi dan skrip pendukungnya.
 
-## Kenapa ini ada
+### Opsi 3 — Plugin Claude Code
 
-Sebagian besar kerja AI yang gagal sudah gagal sebelum baris kode pertama. Agen membangun jawaban yang yakin atas pertanyaan yang tidak pernah diajukan, atau rencananya hanya hidup di percakapan yang kemudian terpotong.
-
-Paket ini mengatasinya dengan tiga gagasan:
-
-1. **Urutan tetap.** Maksud → ide → spec → standar mutu → uji live → rencana. Tiap tahap bertumpu pada tahap sebelumnya dan tidak boleh dilewati atau digabung diam-diam.
-2. **Satu berkas per tahap.** Tiap tahap menulis berkas bernama tetap ke repo Anda, dan `STATUS.md` mencatat tahap mana yang sudah disetujui. Tidak ada hal penting yang hanya hidup di percakapan.
-3. **Bisa dilanjutkan.** Sesi baru membaca `STATUS.md`, tahu apa yang sudah final, lalu melanjutkan dari langkah berikutnya. Setiap tahap ditutup dengan prompt siap-salin untuk sesi berikutnya.
-
-Cocok untuk agen yang membaca format `SKILL.md`. Pertanyaan ke Anda lewat alat tanya terstruktur milik agen bila ada (misalnya `AskUserQuestion` di Claude Code), dan jatuh ke pertanyaan biasa satu per satu bila tidak ada.
-
-## Pasang
-
-**Agen apa pun, satu perintah** (memakai [`skills` CLI](https://github.com/vercel-labs/skills) yang terbuka):
-
-```bash
-npx skills add fadhluibnu/agentic-coding-skills                          # semua skill
-npx skills add fadhluibnu/agentic-coding-skills --list                   # lihat dulu
-npx skills add fadhluibnu/agentic-coding-skills --skill define-and-plan  # satu saja
-```
-
-Tiap skill berdiri sendiri, jadi memasang satu skill tetap membawa berkas referensinya. Sudah diuji dengan Claude Code; agen lain yang mendukung format `SKILL.md` memakai berkas yang sama.
-
-**Plugin Claude Code:**
-
-```
+```text
 /plugin marketplace add fadhluibnu/agentic-coding-skills
 /plugin install agentic-coding-skills@agentic-coding-skills
 ```
 
-**Manual:** clone repo ini lalu salin folder di dalam `skills/` ke folder skill agen Anda (Claude Code: `.claude/skills/` untuk satu proyek, atau `~/.claude/skills/` untuk semua proyek).
+### Lokasi Folder Salin Manual
 
-## Mulai cepat
+| Agen | Folder skill global | Folder per proyek |
+|---|---|---|
+| Shared (`skills` CLI, Codex, Cursor, Copilot, Gemini CLI, OpenCode) | `~/.agents/skills/` | `.agents/skills/` |
+| Antigravity | `~/.gemini/config/skills/` | `.agents/skills/` |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
 
-Di proyek Anda, katakan pada agen:
+*(Buka sesi baru / muat ulang agen setelah instalasi agar ke-24 skill dan konfigurasi MCP langsung terbaca.)*
 
-> Pakai skill **define-and-plan**. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
+---
 
-Agen menyepakati nama singkat dan jalurnya (`with-scenario` atau `without-scenario`) untuk pekerjaan itu (*initiative*), lalu menjalani tahap-tahap di bawah, meminta persetujuan Anda di tiap tahap, dan menyimpan hasil kesepakatan. Untuk melewati skenario live sejak awal — misalnya refactor murni, library/CLI internal, atau pekerjaan tanpa environment live — langsung sebutkan:
+### Setup Sekali Jalan untuk `show-my-code` (Opsional)
 
-> Pakai skill **define-and-plan** tanpa test-scenario. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
+Semua metode instalasi di atas **sudah otomatis menyertakan seluruh file skill `show-my-code`** (`SKILL.md`, skrip, template, font). Karena installer skill/plugin tidak menjalankan skrip post-install otomatis, jalankan perintah ini **sekali saja** bila Anda ingin merender peta visual HTML, gambar PNG/SVG, PDF, atau video:
 
-Anda bisa berhenti kapan saja dan lanjut nanti: *"Lanjutkan initiative `<nama>`."*
-
-Setelah rencana disetujui, minta ia membangun: *"Pakai skill **build-and-verify**."* (Lihat [Build & Verify](#build--verify).)
-
-### Enam tahap
-
-Tersedia dua jalur yang dicatat di `STATUS.md`: **`with-scenario`** (6 tahap penuh) dan **`without-scenario`** (melewati tahap 5; `04-plan.md` tetap memakai nama berkasnya).
-
-| # | Skill | Menyimpan | Anda menyetujui |
-|---|---|---|---|
-| 1 | [`interview-me`](skills/interview-me/SKILL.md) | maksud yang sudah terkonfirmasi | apa yang sebenarnya Anda mau, dengan kata-kata Anda |
-| 2 | [`idea-refine`](skills/idea-refine/SKILL.md) | `00-idea-refine.md` | arah, cakupan MVP, dan apa yang **tidak** dikerjakan |
-| 3 | [`spec-driven-development`](skills/spec-driven-development/SKILL.md) | `01-spec.md` | spec dengan kriteria sukses bernomor S1…Sn |
-| 4 | [`constraint-driven-development`](skills/constraint-driven-development/SKILL.md) | `02-constraints.md` | standar mutu: angka, alasan, perintah pemeriksa |
-| 5 | [`test-scenario`](skills/test-scenario/SKILL.md) *(hanya `with-scenario`)* | `03-test-scenario.md` | skenario live yang akan membuktikan S1…Sn |
-| 6 | [`planning-and-task-breakdown`](skills/planning-and-task-breakdown/SKILL.md) | `04-plan.md` | daftar tugas, dengan tingkat tinjauan per tugas |
-
-Pengatur alurnya, [`define-and-plan`](skills/define-and-plan/SKILL.md), menjalankan semuanya berurutan dan memegang `STATUS.md`.
-
-### Yang muncul di repo Anda
-
-```
-docs/initiatives/<initiative>/
-├── STATUS.md             progres, keputusan (hanya ditambah), pertanyaan terbuka, langkah berikutnya
-├── 00-idea-refine.md     maksud terkonfirmasi + arah terpilih
-├── 01-spec.md            tujuan, S1…Sn, perintah, batasan
-├── 02-constraints.md     standar mutu, tiap angka dengan alasan dan perintahnya
-├── 03-test-scenario.md   langkah, hasil yang diharapkan, varian, hasil (hanya di jalur with-scenario)
-└── 04-plan.md            tugas, titik periksa, penelusuran ke S1…Sn
-```
-
-Ingin folder lain? Tambahkan baris seperti `Initiative artifacts: design/` di `AGENTS.md` atau `CLAUDE.md` Anda. Skill-nya juga memakai ulang apa yang sudah ada di proyek (definisi selesai, sistem spec, pelacak isu) alih-alih membuat salinan tandingan.
-
-## Build & Verify
-
-[`build-and-verify`](skills/build-and-verify/SKILL.md) mengambil `04-plan.md` yang sudah disetujui lalu mengerjakannya **satu tugas demi satu tugas**: membangun dalam irisan tipis yang diawali tes, menjalankan gerbang mutu, meninjau sesuai tingkat tugas itu, mencentangnya, dan berhenti di setiap titik periksa menunggu persetujuan Anda. Skill dimuat **menurut jenis pekerjaan yang sedang dikerjakan**, tidak sekaligus, dan progresnya dicatat di bagian *Build progress* pada `STATUS.md` yang sama. Di akhir, pada jalur `with-scenario`, ia menjalankan skenario live dari tahap 5, menulis hasilnya, memperbaiki yang gagal, lalu menjalankan skenario yang sama lagi sebagai bukti; pada jalur `without-scenario`, ia menjalankan seluruh gerbang verifikasi dari `02-constraints.md` dan memastikan penelusuran `S1…Sn`.
-
-| Skill | Dipakai untuk |
+| Metode install | Perintah setup sekali jalan |
 |---|---|
-| [`build-and-verify`](skills/build-and-verify/SKILL.md) | pengatur alur: siklus tugas, skill mana kapan, progres, penutup |
-| [`tiered-review`](skills/tiered-review/SKILL.md) | menjalankan tiga tingkat tinjauan; pelari mutasi tangan |
-| [`incremental-implementation`](skills/incremental-implementation/SKILL.md) · [`test-driven-development`](skills/test-driven-development/SKILL.md) | setiap tugas yang menulis kode |
-| [`context-engineering`](skills/context-engineering/SKILL.md) · [`source-driven-development`](skills/source-driven-development/SKILL.md) | memasukkan konteks dan fakta yang tepat ke sesi |
-| [`api-and-interface-design`](skills/api-and-interface-design/SKILL.md) · [`frontend-ui-engineering`](skills/frontend-ui-engineering/SKILL.md) | merancang kontrak; membangun UI |
-| [`debugging-and-error-recovery`](skills/debugging-and-error-recovery/SKILL.md) | hanya saat ada yang benar-benar rusak |
-| [`code-review-and-quality`](skills/code-review-and-quality/SKILL.md) · [`doubt-driven-development`](skills/doubt-driven-development/SKILL.md) | meninjau; peninjau independen di Tingkat 2 |
-| [`code-simplification`](skills/code-simplification/SKILL.md) · [`security-and-hardening`](skills/security-and-hardening/SKILL.md) · [`performance-optimization`](skills/performance-optimization/SKILL.md) | saat pemicunya berlaku |
+| `npx skills add -g` | `bash ~/.agents/skills/show-my-code/install.sh --here` |
+| Salin manual ke Antigravity | `bash ~/.gemini/config/skills/show-my-code/install.sh --here` |
+| Salin manual ke Claude Code | `bash ~/.claude/skills/show-my-code/install.sh --here` |
+| Dari hasil `git clone` repo ini | `npm run setup:codemap` |
 
-### Varian Frontend (Tanpa Pengujian API)
+Apa yang dikerjakan `install.sh --here`:
+- Memasang `playwright` dan `gsap` (~25 MB, `--ignore-scripts`) di dalam folder skill `show-my-code`.
+- Mengunduh headless Chromium milik Playwright (~200 MB) ke cache bersama Playwright.
+- Membutuhkan **Node.js 20+** dan **bash** *(di Windows, jalankan lewat WSL)*.
+- **Tidak** membutuhkan `sudo` dan **tidak** mengubah kode proyek Anda.
 
-Untuk developer frontend yang menginginkan alur yang dioptimalkan khusus pengembangan UI tanpa mengubah skill asli `define-and-plan` dan `build-and-verify`, tersedia dua skill khusus:
+Cek kesiapan kapan saja:
 
-- **[`frontend-define-and-plan`](skills/frontend-define-and-plan/SKILL.md)** — mengoptimalkan Define & Planning untuk alur UI, state klien, aksesibilitas, dan kontrak API bertipe di frontend. Membaca kontrak API **hanya dari Postman Collection `.json` atau dokumentasi Markdown `.md`**, serta dilarang menguji atau memanggil API secara manual (mendukung jalur `with-scenario` maupun `without-scenario`).
-- **[`frontend-build-and-verify`](skills/frontend-build-and-verify/SKILL.md)** — membangun irisan UI satu tugas demi satu tugas dari rencana yang disetujui dan dokumentasi Postman `.json`/`.md`, dengan seluruh API di-mock/stub dan **tanpa pengujian API sama sekali**.
+```bash
+node ~/.agents/skills/show-my-code/scripts/build.mjs --check
+# atau dari hasil git clone:
+npm run check:codemap
+```
 
-Tiga parameter setup dicatat di `STATUS.md`: **`Type`** (`feature` atau `refactor`), **`Integration`** (`mock-only` untuk slicing UI dulu pakai mock data di balik abstraksi data yang rapi, atau `api-integrated` untuk wiring penuh dari dokumen `.json`/`.md` — atau kontrak kode eksisting pada refactor tanpa perubahan kontrak — dengan **nol mock data tertinggal** maupun data berpotensi dinamis yang di-hardcode di kode produksi), dan **`Track`** (`with-scenario` atau `without-scenario`). Parameter yang tidak disebutkan di prompt akan ditanyakan satu per satu lewat alat tanya terstruktur milik AI agent yang dipakai (atau teks biasa bila tidak tersedia).
+> **Ekspor video (opsional):** Peta HTML interaktif, gambar PNG/SVG, dan `report.pdf` langsung jalan tanpa `ffmpeg`. Untuk membuat `video.mp4` tanpa suara (atau dengan file audio lokal Anda), pasang `ffmpeg` dengan `libx264`:
+> - macOS: `brew install ffmpeg`
+> - Ubuntu / Debian / WSL: `sudo apt install ffmpeg`
+> - Windows: `winget install Gyan.FFmpeg`
+>
+> *(File musik bawaan sengaja tidak disertakan agar repo tetap ringan; gunakan `--music <path-file-audio-lokal>` bila perlu audio latar.)*
 
-> Pakai skill **frontend-define-and-plan** (`feature`, `api-integrated`). Dokumentasi API ada di `docs/api.postman_collection.json`. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
-> Pakai skill **frontend-define-and-plan** (`feature`, `mock-only` — slicing UI pakai mock data dulu). Saya ingin membuat *&lt;apa yang Anda mau&gt;*.
-> Pakai skill **frontend-define-and-plan** (`refactor`, `without-scenario`). Saya ingin refactor *&lt;komponen atau modul&gt;*.
+Jika Anda tidak memakai `show-my-code` (atau memilih `Codemap: without-codemap`), setup ini boleh dilewati — 23 skill lainnya berjalan tanpa dependensi tambahan (`mutation-runner.js` hanya butuh Node 18+).
 
-### Tiga tingkat tinjauan
+---
 
-Kedalaman tinjauan mengikuti **jenis cacat yang bisa ditimbulkan perubahan, bukan ukuran diff-nya**, dan ditulis per tugas di rencana:
+## Mulai Cepat
 
-- **Tingkat 2**: perubahan menulis atau menghapus data lintas batas kepemilikan, atau memutuskan akses atau tagihan. **Peninjau independen** mencoba *merusaknya* di salinan sandbox.
-- **Tingkat 1**: logika baru yang bukan Tingkat 2. Tanpa agen peninjau: gerbang mutu, tes invarian yang disimpan di suite, hingga 20 mutan tulisan tangan, bacaan ulang diff dengan daftar periksa delapan kelas cacat, dan smoke test live.
-- **Tingkat 0**: dokumen, teks, perbaikan satu baris, perubahan mekanis. Gerbang mutu dan membaca diff sendiri.
+Pilih alur yang paling sesuai dengan pekerjaan Anda:
 
-[`mutation-runner.js`](skills/tiered-review/scripts/mutation-runner.js) yang disertakan menjalankan daftar mutan (ditulis sebagai JSON) terhadap perintah tes Anda, menolak mulai bila baseline merah, memulihkan setiap berkas persis byte-per-byte (bahkan setelah proses dimatikan paksa), dan membedakan kill sungguhan dari suite yang sekadar gagal dimuat. Perlu Node 18+, apa pun bahasa proyek Anda.
+| Tujuan | Mulai dengan | Lanjutkan bangun dengan |
+|---|---|---|
+| **Fitur umum, backend, CLI, atau refactor umum** | `define-and-plan` | `build-and-verify` |
+| **Fitur/refactor UI frontend (tanpa pengujian API)** | `frontend-define-and-plan` | `frontend-build-and-verify` |
+| **Peta arsitektur & visualisasi per modul** | `show-my-code` | — |
 
-## Apa bedanya dengan agent-skills
+### Contoh Prompt Siap Pakai
 
-Skill upstream adalah dasar yang sangat baik. Dari dua belas skill upstream di Build & Verify, empat tidak diubah, enam hanya beda segelintir baris (jalur dan rujukan), dan dua benar-benar disesuaikan (`doubt-driven-development`, `code-review-and-quality`). [NOTICE.md](NOTICE.md) memuat angka persisnya. Penyesuaian yang penting:
+**Alur umum:**
+> Pakai skill **define-and-plan**. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.  
+> Pakai skill **define-and-plan** (`without-scenario`, `with-codemap`). Saya ingin refactor *&lt;modul&gt;*.
 
-- **Pengatur alur dan progres yang tersimpan.** `define-and-plan`, `STATUS.md`, log keputusan yang hanya ditambah, protokol melanjutkan, dan prompt lanjutan setelah tiap tahap. *(baru)*
-- **Wawancara lewat alat tanya, satu pertanyaan per panggilan, tebakan terbaik di opsi pertama.** Dalam bahasa Anda, dengan kata-kata sederhana.
-- **Tahap skenario uji live.** Ditulis sebelum kode, dari kriteria spec, dengan varian wajib muat-ulang, interupsi, dan galat; dijalankan live di akhir dan diperbaiki sampai lulus. *(baru)*
-- **Spec dulu, rencana terakhir.** Kriteria sukses bernomor yang ditelusuri tahap berikutnya; rencana dibuat setelah standar mutu dan skenario ada, jadi tugasnya sudah memuat pemeriksaan dan uji live.
-- **Menentukan, bukan mengubah.** Tahap constraints mencatat standar tetapi tidak memasang apa pun; pemasangan menjadi tugas di rencana yang Anda setujui. Ia juga tidak membuat "definisi selesai" kedua di samping yang sudah Anda punya.
-- **Tingkat tinjauan di setiap tugas.** Tinjauan independen disimpan untuk perubahan yang menulis data pengguna atau memutuskan akses/tagihan; sisanya memakai pemeriksaan berulang yang lebih murah. Tingkat disetujui bersama rencana dan hanya boleh diturunkan atas izin Anda. *(baru)*
-- **Peninjau independen hanya di tempat yang sepadan.** `doubt-driven-development` hanya jalan di Tingkat 2, dan peninjaunya diminta *memutasi* kode, bukan sekadar membaca. *(disesuaikan)*
-- **Muat skill menurut momen.** Pengatur build menyebut skill mana untuk pekerjaan apa, jadi satu tugas tidak dimulai dengan konteks dua belas skill sekaligus. *(baru)*
-- **Standar mutu yang tidak bisa diturunkan diam-diam.** Gerbang mutu berasal dari tahap constraints; pengatur build memperlakukan suppression baru, tes yang di-skip, dan ambang yang diedit sebagai alasan berhenti dan bertanya.
-- **Tekanan waktu tidak diam-diam menghapus tahap.** Tenggat memperpendek isi tiap tahap; membuang satu tahap adalah keputusan Anda, tercatat.
+**Alur frontend (dokumen Postman `.json` atau Markdown `.md`, tanpa tes API):**
+> Pakai skill **frontend-define-and-plan** (`feature`, `api-integrated`, `with-codemap`). Dokumentasi API ada di `docs/api.postman_collection.json`. Saya ingin membuat *&lt;apa yang Anda mau&gt;*.  
+> Pakai skill **frontend-define-and-plan** (`feature`, `mock-only`). Saya ingin slicing UI untuk *&lt;halaman&gt;*.  
+> Pakai skill **frontend-define-and-plan** (`refactor`, `without-scenario`, `with-codemap`). Saya ingin refactor *&lt;modul&gt;*.
 
-Asal-usul lengkap per skill: [NOTICE.md](NOTICE.md).
+**Melanjutkan sesi kapan saja:**
+> Lanjutkan initiative *&lt;nama-initiative&gt;*.
 
-## Peta jalan
+**Memetakan codebase & modul (mendukung repo 100+ modul):**
+> Show my code *(peta overview Level 1 + `modules/INDEX.md`)*  
+> Petakan modul `src/modules/orders` *(peta detail Level 2 di `.show-my-code/modules/orders/`)*  
+> Perbarui peta modul yang stale per batch *(mode batch bertahap, 5–10 modul per batch)*
 
-- **Rilis & ship**: pemeriksaan sebelum peluncuran, rilis bertahap, dan rollback; skill upstream untuk alur git, CI/CD, dokumentasi, dan peluncuran belum disertakan karena butuh penyesuaian yang sama
+### Opsi Conductor (Dicatat di `STATUS.md`)
 
-Tanpa janji tanggal. v0.1 mencakup seluruh jalur dari ide sampai build yang terverifikasi; merilis sengaja diserahkan kepada Anda.
+Opsi yang tidak disebutkan di prompt akan ditanyakan **satu per satu** lewat alat tanya terstruktur milik agen (atau teks biasa bila tidak tersedia):
+
+| Opsi | Nilai | Berlaku untuk | Fungsi |
+|---|---|---|---|
+| **Track** | `with-scenario` · `without-scenario` | Semua 4 conductor | Sertakan atau lewati tahap 5 (`03-test-scenario.md`) |
+| **Codemap** | `with-codemap` · `without-codemap` | Semua 4 conductor | Baca peta `.show-my-code/` sebelum tahap 3 dan perbarui peta modul terdampak di akhir build (default `--no-video`) |
+| **Type** | `feature` · `refactor` | `frontend-*` | UI/alur baru vs refactor tanpa ubah perilaku |
+| **Integration** | `api-integrated` · `mock-only` | `frontend-*` | Wiring dari dokumen `.json`/`.md` (nol mock tertinggal) vs slicing UI dengan mock lokal |
+
+---
+
+## Yang Tersimpan di Repo Anda
+
+### Artefak Perencanaan & Build
+
+```text
+docs/initiatives/<initiative>/
+├── STATUS.md             progres, opsi, keputusan (hanya ditambah), pertanyaan terbuka, langkah berikutnya
+├── 00-idea-refine.md     maksud terkonfirmasi + arah terpilih
+├── 01-spec.md            tujuan, kriteria S1…Sn, batasan (+ API Contract Map di frontend)
+├── 02-constraints.md     standar mutu: angka, alasan, dan perintah pemeriksa
+├── 03-test-scenario.md   langkah, hasil diharapkan, varian, hasil (hanya di jalur with-scenario)
+└── 04-plan.md            daftar tugas, tingkat tinjauan, titik periksa, penelusuran ke S1…Sn
+```
+
+Ingin folder lain? Tambahkan `Initiative artifacts: design/` di `AGENTS.md` atau `CLAUDE.md` proyek Anda.
+
+### Artefak Codemap (`.show-my-code/`)
+
+```text
+.show-my-code/
+├── scan.json & codemap.json         Level 1: overview sistem/domain (6–12 domain terkelompok)
+├── index.html, report.pdf, map.*    peta HTML interaktif, PDF 1 halaman, gambar PNG/SVG
+└── modules/
+    ├── INDEX.md                     registry semua modul (slug, path, domain, status, updated)
+    └── <module-slug>/               Level 2: peta detail internal per modul (6–9 node)
+```
+
+---
+
+## Katalog Lengkap Skill (24 Skill)
+
+### 1. Define & Planning (7)
+
+| Skill | Peran |
+|---|---|
+| [`define-and-plan`](skills/define-and-plan/SKILL.md) | Conductor: menjalankan urutan tahap, memegang `STATUS.md`, mendukung opsi `Track` dan `Codemap` |
+| [`interview-me`](skills/interview-me/SKILL.md) | Tahap 1 — memperjelas maksud sebenarnya satu pertanyaan per panggilan |
+| [`idea-refine`](skills/idea-refine/SKILL.md) | Tahap 2 — mengeksplorasi opsi, cakupan MVP, dan daftar Not-Doing (`00-idea-refine.md`) |
+| [`spec-driven-development`](skills/spec-driven-development/SKILL.md) | Tahap 3 — menyusun spec dengan kriteria sukses bernomor `S1…Sn` (`01-spec.md`) |
+| [`constraint-driven-development`](skills/constraint-driven-development/SKILL.md) | Tahap 4 — mengunci standar mutu dan perintah pemeriksa (`02-constraints.md`) |
+| [`test-scenario`](skills/test-scenario/SKILL.md) | Tahap 5 (khusus `with-scenario`) — menyusun skenario uji live yang berulang (`03-test-scenario.md`) |
+| [`planning-and-task-breakdown`](skills/planning-and-task-breakdown/SKILL.md) | Tahap 6 — memecah spec menjadi tugas kecil lengkap dengan tingkat tinjauan (`04-plan.md`) |
+
+### 2. Build & Verify (14)
+
+| Skill | Peran |
+|---|---|
+| [`build-and-verify`](skills/build-and-verify/SKILL.md) | Conductor: mengerjakan `04-plan.md` satu tugas per waktu, memuat skill sesuai momen, memperbarui `STATUS.md` |
+| [`tiered-review`](skills/tiered-review/SKILL.md) | Menjalankan tinjauan Tingkat 0/1/2; dilengkapi [`mutation-runner.js`](skills/tiered-review/scripts/mutation-runner.js) tanpa dependensi |
+| [`incremental-implementation`](skills/incremental-implementation/SKILL.md) | Membangun perubahan dalam irisan tipis yang bisa diverifikasi |
+| [`test-driven-development`](skills/test-driven-development/SKILL.md) | Siklus red-green-refactor |
+| [`context-engineering`](skills/context-engineering/SKILL.md) | Menjaga konteks tepat di setiap sesi + deteksi otomatis Token-Saver Tool Routing (`agy-fast`, `context-mode`, `rtk`) |
+| [`source-driven-development`](skills/source-driven-development/SKILL.md) | Memverifikasi API framework/library lewat dokumentasi resmi |
+| [`api-and-interface-design`](skills/api-and-interface-design/SKILL.md) | Merancang batas modul, DTO, dan kontrak API yang stabil |
+| [`frontend-ui-engineering`](skills/frontend-ui-engineering/SKILL.md) | Membangun UI yang aksesibel, responsif, dan siap produksi |
+| [`debugging-and-error-recovery`](skills/debugging-and-error-recovery/SKILL.md) | Debugging sistematis mencari akar masalah saat ada kegagalan |
+| [`code-review-and-quality`](skills/code-review-and-quality/SKILL.md) | Tinjauan mutu multi-aspek sesuai tingkat risiko |
+| [`doubt-driven-development`](skills/doubt-driven-development/SKILL.md) | Tinjauan independen adversarial (khusus Tingkat 2) |
+| [`code-simplification`](skills/code-simplification/SKILL.md) | Menyederhanakan kode yang sudah bekerja setelah tes hijau |
+| [`security-and-hardening`](skills/security-and-hardening/SKILL.md) | Memperkuat auth, validasi input, penyimpanan, dan perubahan Tingkat 2 |
+| [`performance-optimization`](skills/performance-optimization/SKILL.md) | Mengoptimalkan bottleneck dan anggaran Core Web Vitals |
+
+### 3. Varian Frontend — Tanpa Pengujian API (2)
+
+| Skill | Peran |
+|---|---|
+| [`frontend-define-and-plan`](skills/frontend-define-and-plan/SKILL.md) | Perencanaan frontend dari dokumen statis Postman `.json` / Markdown `.md` — dilarang memanggil API |
+| [`frontend-build-and-verify`](skills/frontend-build-and-verify/SKILL.md) | Membangun irisan UI dengan API di-mock, nol mock tertinggal di produksi, dan nol tes API |
+
+### 4. Visualisasi Codebase & Modul (1)
+
+| Skill | Peran |
+|---|---|
+| [`show-my-code`](skills/show-my-code/SKILL.md) | Peta HTML interaktif, gambar PNG/SVG, PDF 1 halaman, dan video opsional tanpa suara/audio kustom (*read-only*, lokal); mendukung hierarki 2 level untuk 100+ modul |
+
+---
+
+## Tiga Tingkat Tinjauan
+
+Kedalaman tinjauan mengikuti **jenis cacat yang bisa ditimbulkan perubahan, bukan ukuran diff**:
+
+- **Tingkat 2** — menulis/menghapus data lintas batas kepemilikan, atau mengatur akses/tagihan. Peninjau independen mencoba *merusaknya* di salinan sandbox.
+- **Tingkat 1** — logika baru selain Tingkat 2. Gerbang mutu, tes invarian, hingga 20 mutan tulisan tangan, bacaan ulang delapan kelas cacat, dan smoke test live.
+- **Tingkat 0** — dokumen, teks, perbaikan satu baris, perubahan mekanis. Gerbang mutu dan tinjau diff sendiri.
+
+---
+
+## Update & Uninstall
+
+```bash
+# Update lewat skills CLI (jalankan ulang setup show-my-code karena update menimpa folder skill)
+npx skills update
+bash ~/.agents/skills/show-my-code/install.sh --here
+
+# Update dari hasil git clone
+git pull && npm run setup:codemap
+```
+
+Untuk menghapus runtime `show-my-code`, hapus folder `show-my-code` di direktori skill Anda (dan opsional cache browser Playwright `~/.cache/ms-playwright` bila tidak dipakai alat lain). Folder `.show-my-code/` di tiap proyek bebas Anda simpan atau hapus.
+
+---
+
+## Apa Bedanya dengan Upstream
+
+Asal-usul lengkap per skill: [NOTICE.md](NOTICE.md). Ringkasannya:
+
+- **Conductor + `STATUS.md` persisten:** urutan tahap tetap, log keputusan hanya-tambah, protokol resume, dan prompt lanjutan di setiap tahap.
+- **Wawancara satu pertanyaan per panggilan** lewat alat tanya terstruktur milik agen, tebakan terbaik di opsi pertama.
+- **Skenario uji live wajib (saat aktif):** varian muat-ulang, interupsi, dan galat ditulis sebelum kode dan dijalankan ulang setelah perbaikan.
+- **Tinjauan bertingkat risiko + pelari mutasi:** peninjau independen khusus Tingkat 2; Tingkat 1 memakai pemeriksaan berulang dan mutan tulisan tangan.
+- **Conductor frontend tanpa pengujian API:** ekstraksi kontrak ketat dari Postman `.json` / Markdown `.md`, mock boundary di tes, dan nol mock tertinggal di produksi.
+- **`show-my-code` ringan & 2 level:** file musik bawaan dihapus agar repo ringan; menambah mode Overview, Single Module, dan Batch/Refresh untuk codebase 100+ modul, terintegrasi opsional lewat `Codemap: with-codemap | without-codemap`.
+
+## Peta Jalan
+
+- **Rilis & ship** — pemeriksaan pra-peluncuran, rilis bertahap, dan rollback.
 
 ## Berkontribusi
 
-Lihat [AGENTS.md](AGENTS.md) untuk format skill dan aturan keras (skill berdiri sendiri, tanpa konten khusus satu proyek). Jalankan `npm run validate` sebelum membuka pull request.
+Lihat [AGENTS.md](AGENTS.md) untuk format skill dan aturan repo. Selalu jalankan `npm run validate` sebelum membuka pull request.
 
 ## Lisensi
 
-MIT, lihat [LICENSE](LICENSE). Dibangun di atas [agent-skills](https://github.com/addyosmani/agent-skills) oleh Addy Osmani (MIT); lihat [NOTICE.md](NOTICE.md).
+MIT — lihat [LICENSE](LICENSE). Dibangun di atas [agent-skills](https://github.com/addyosmani/agent-skills) oleh Addy Osmani (MIT) dan [show-my-code](https://github.com/felipesalinasr/show-my-code) oleh Felipe Salinas (MIT); lihat [NOTICE.md](NOTICE.md).

@@ -250,6 +250,20 @@ For richer context, use Model Context Protocol servers:
 | **Filesystem** | Project file access and search |
 | **GitHub** | Issue, PR, and repository context |
 
+## Token-Saver Tool Routing (Detect-and-Use)
+
+When optional token-saving tools are installed in the host agent, prioritize them automatically to reduce turn latency and context burn; when absent, fall back seamlessly to built-in tools without blocking the workflow.
+
+| Tool / MCP (if available) | Prioritize for | Safe fallback when absent |
+|---|---|---|
+| **Batched code MCP** *(e.g., `agy-fast`)* | Multi-query search (`batch_search`), structural outlines (`quick_outline` / `read_slices`), multi-file atomic edits (`apply_edits`), and concurrent checks (`run_checks`) | Built-in parallel file read, search, edit, and shell tools |
+| **Context sandboxing MCP** *(e.g., `context-mode`)* | Verbose command output, large logs, or bulky docs — run in sandbox and query indexed chunks (`ctx_execute`, `ctx_batch`, `ctx_index`, `ctx_search`) instead of dumping raw output into chat | Trim verbose output manually and keep only the distilled summary |
+| **Terminal output compressor** *(e.g., `rtk`)* | Standard CLI commands (`git`, `npm`, test runners) so its hook condenses output automatically, or `rtk diff` / `rtk err` for compact diffs and failures | Run standard CLI commands with concise flags (`--stat`, `--short`, filtered tests) |
+
+Rules:
+- **Detect, never assume:** use a tool only if it is exposed in the current session. Never fail or stall a task because an optional plugin/MCP is not installed.
+- **Preserve exact evidence:** never sacrifice exact error messages, symbol names, file paths, or exit codes for compression.
+
 ## Confusion Management
 
 Even with good context, you will encounter ambiguity. How you handle it determines outcome quality.

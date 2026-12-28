@@ -7,7 +7,7 @@ description: Runs a frontend-optimized Build & Verify workflow for an approved f
 
 ## Overview
 
-A frontend-optimized conductor paired with `frontend-define-and-plan`, built alongside (without modifying) `build-and-verify`. It turns an approved `04-plan.md` into verified frontend code one task at a time: loading `frontend-ui-engineering` and frontend-relevant skills as needed, following the recorded `Type` (`feature` or `refactor`), `Integration` (`mock-only` or `api-integrated`), and `Track` (`with-scenario` or `without-scenario`) in `STATUS.md`, and enforcing **zero API testing of any kind**.
+A frontend-optimized conductor paired with `frontend-define-and-plan`, built alongside (without modifying) `build-and-verify`. It turns an approved `04-plan.md` into verified frontend code one task at a time: loading `frontend-ui-engineering` and frontend-relevant skills as needed, following the recorded `Type` (`feature` or `refactor`), `Integration` (`mock-only` or `api-integrated`), `Track` (`with-scenario` or `without-scenario`), and `Codemap` (`with-codemap` or `without-codemap`) in `STATUS.md`, and enforcing **zero API testing of any kind**.
 
 ## When to Use
 
@@ -47,7 +47,7 @@ Follow the `Type:` and `Integration:` fields recorded in `STATUS.md`:
 
 ## Before the First Task
 
-1. **Read, in this order:** `STATUS.md` (note `Type`, `Integration`, `Track`, and `API docs`), `04-plan.md`, `02-constraints.md`, the documented API files (`.json`/`.md`) referenced in `STATUS.md` (when present), and—if `Track: with-scenario`—`03-test-scenario.md`. Read the `01-spec.md` section cited by a task when you reach that task.
+1. **Read, in this order:** `STATUS.md` (note `Type`, `Integration`, `Track`, `Codemap`, and `API docs`), `04-plan.md`, `02-constraints.md`, the documented API files (`.json`/`.md`) referenced in `STATUS.md` (when present), and—if `Track: with-scenario`—`03-test-scenario.md`. Read the `01-spec.md` section cited by a task when you reach that task.
 2. **Check frontend baseline gates.** Run the project's fast and task-level frontend checks (typecheck, lint, unit/component tests, build) on the untouched tree. Report any red baseline before building.
 3. **Settle the commit policy once.** Ask via the host AI agent's structured question tool (e.g., `AskUserQuestion` in Claude Code, `ask_question` in Antigravity/Gemini, or the equivalent interactive question tool; plain-text fallback if unavailable) whether you commit per task or the user commits themselves, and record it in `STATUS.md`. Never skip hooks.
 4. **Add the Build progress section** to `STATUS.md`:
@@ -63,7 +63,7 @@ Current task: <n>
 | 1 | Typed API DTOs & client | 1 | done | unit/typecheck green, 10/10 mutants | mocked from postman json |
 | 2 | Checkout form UI | 1 | in progress | | |
 
-Scenario: not run · Findings: — · Cleanup: pending   <!-- or "Scenario: n/a (without-scenario track)" -->
+Scenario: not run · Codemap: pending · Findings: — · Cleanup: pending   <!-- or "Scenario: n/a (without-scenario track)" / "Codemap: n/a (without-codemap)" -->
 ```
 
 ## The Task Loop
@@ -86,13 +86,14 @@ For each task, in plan order, one at a time:
 | Every task that writes code | `incremental-implementation`, `test-driven-development` *(unit/component tests with mocked APIs only — zero API tests)* |
 | Any UI, component, page, layout, form, or client-state task | `frontend-ui-engineering` |
 | Typed API client, DTO types, response mappers, or module contracts from Postman `.json`/`.md` | `api-and-interface-design` |
-| Start of a task in unfamiliar code, or output quality drops | `context-engineering` |
+| Start of a task in unfamiliar code, when output quality drops, or to apply Token-Saver Tool Routing (`agy-fast`, `context-mode`, `rtk` when available) | `context-engineering` |
 | Using a frontend framework or library API you're not certain of | `source-driven-development` |
 | Broken UI state, failing test, or build/type error | `debugging-and-error-recovery` *(only then)* |
 | Working code that is overly complex | `code-simplification` *(after green only)* |
 | Auth guards, token handling, XSS/sanitization, untrusted user input, or Tier 2 task | `security-and-hardening` |
 | Bundle size, rendering, or Core Web Vitals budget in `02-constraints.md` | `performance-optimization` |
 | Reviewing a finished task | `tiered-review` *(loads `code-review-and-quality` and, at Tier 2, `doubt-driven-development`)* |
+| Refreshing overview or per-module maps (`Codemap: with-codemap`) | `show-my-code` *(read-only, `--no-video` default, zero API testing)* |
 
 ## UI Work & Visual Verification
 
@@ -116,7 +117,8 @@ Follow the track recorded in `STATUS.md`:
 2. **Write results** into `03-test-scenario.md`, log any failures as numbered findings F1…Fn, fix, and **re-run the scenario** as proof.
 3. **Run full frontend gates** from `02-constraints.md` (typecheck, lint, unit/component tests, production build).
 4. **If `Integration: api-integrated`**, run a final production-code audit confirming zero leftover mock imports, fallback dummy data, `useMock` flags, or hardcoded potentially-dynamic data remain outside test files.
-5. **Clean up** temporary test fixtures/data, show `S1…Sn` → task → scenario step traceability, set `Scenario: passed`, and write `Verified — ready for the user's release decision` in `STATUS.md`.
+5. **If `Codemap: with-codemap`**, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail verification for missing Chromium).
+6. **Clean up** temporary test fixtures/data, show `S1…Sn` → task → scenario step traceability, set `Scenario: passed`, and write `Verified — ready for the user's release decision` in `STATUS.md`.
 
 ### On the `without-scenario` track (frontend gates and traceability)
 
@@ -124,7 +126,8 @@ Follow the track recorded in `STATUS.md`:
 2. **If `Integration: api-integrated`**, run a final production-code audit confirming zero leftover mock imports, fallback dummy data, `useMock` flags, or hardcoded potentially-dynamic data remain outside test files.
 3. **Confirm every task's tier review is closed** and all acceptance criteria pass.
 4. **Show traceability:** each `S1…Sn` → the task that built it → the unit/component test or gate evidence that proved it.
-5. Keep `Scenario: n/a (without-scenario track)` and write `Verified — ready for the user's release decision` in `STATUS.md`.
+5. **If `Codemap: with-codemap`**, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
+6. Keep `Scenario: n/a (without-scenario track)` and write `Verified — ready for the user's release decision` in `STATUS.md`.
 
 Never deploy or push on your own.
 
@@ -133,7 +136,7 @@ Never deploy or push on your own.
 Close every task or checkpoint reply with a `text` block:
 
 ````text
-Continue the initiative "<initiative>" — Frontend Build & Verify (Type: <feature | refactor>, Integration: <mock-only | api-integrated>, Track: <with-scenario | without-scenario>).
+Continue the initiative "<initiative>" — Frontend Build & Verify (Type: <feature | refactor>, Integration: <mock-only | api-integrated>, Track: <with-scenario | without-scenario>, Codemap: <with-codemap | without-codemap>).
 API docs (read-only, zero API testing): <path(s) | existing codebase (no contract change) | none (mock-only slicing)>.
 Read first: <folder>/STATUS.md (Build progress), then 04-plan.md.
 Done: Task <n> (<title>), Tier <t>, verified: <one-line frontend gate/mock test evidence>.
@@ -172,5 +175,6 @@ Rules: settled decisions in STATUS.md stay settled. Mock all APIs from the Postm
 - [ ] All frontend gates from `02-constraints.md` pass without weakened thresholds or new suppressions
 - [ ] Every checkpoint was approved by the user before proceeding
 - [ ] Final verification matches the recorded track (`with-scenario` UI scenario re-run with mocked APIs, or `without-scenario` full frontend gates)
+- [ ] On `with-codemap`: affected module map(s) and `modules/INDEX.md` were refreshed (or skipped with reason recorded). On `without-codemap`: `Codemap: n/a (without-codemap)` kept in `STATUS.md`
 - [ ] Every `S1…Sn` criterion traces to a task and frontend test/gate evidence
 - [ ] `STATUS.md` ends at `Verified — ready for the user's release decision`

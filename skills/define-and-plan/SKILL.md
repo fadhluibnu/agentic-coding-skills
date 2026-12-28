@@ -11,6 +11,8 @@ Most failed AI-assisted work fails before the first line of code: the agent buil
 
 It supports two tracks: **`with-scenario`** (6 stages, default for user-facing, API, or end-to-end behavior) and **`without-scenario`** (5 stages, omitting stage 5 for pure refactors, libraries/CLIs, or work without a live environment).
 
+It also supports an optional **`Codemap`** setting: **`with-codemap`** (uses the `show-my-code` skill to load or build `.show-my-code/` overview and per-module maps before specifying, and refreshes affected module maps after build) or **`without-codemap`** (skips visual codemaps entirely).
+
 It is a conductor. It does not replace the stage skills; it says which one runs when, where its output goes, what "approved" means, and how to resume.
 
 ## When to Use
@@ -49,6 +51,13 @@ Why this order: intent before ideas, ideas before spec, the quality bar before t
 - **Choosing the track:** If the user specifies it in their prompt (for example, "use `define-and-plan` without `test-scenario`"), record `Track: without-scenario` in `STATUS.md` immediately without asking again. Otherwise, ask once through the question tool (at initiative setup alongside the slug, or right after stage 4 `02-constraints.md` if unclear earlier), placing the best fit first as `(Recommended)`.
 - **Switching tracks mid-initiative:** Requires explicit user approval; append a row to `Decisions`, update `Track:` in `STATUS.md`, and mark `04-plan.md` as `needs re-check` if already written.
 
+### Codemap Option (`with-codemap` vs `without-codemap`)
+
+- **`with-codemap`:** before drafting `01-spec.md` (stage 3), check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and `.show-my-code/modules/<module-slug>/codemap.json` for any module touched by the initiative. Read existing maps as architectural context. If missing or stale, offer/run the `show-my-code` skill (Single Module Mode for targeted modules or Overview Mode for the whole repo, `--no-video`). If `show-my-code` setup (Playwright/Chromium) is not installed yet, ask before running setup or continue without blocking planning.
+- **`without-codemap`:** do not read, create, or invoke `show-my-code` during planning or build.
+- **Choosing `Codemap`:** If the user specifies it in their prompt (e.g., `with-codemap` or `without-codemap`), record it directly in `STATUS.md` without asking again. Otherwise, ask once at initiative setup via the structured question tool (putting `with-codemap` first as `(Recommended)` for existing or multi-module repos, and `without-codemap` for tiny/greenfield changes).
+- **Switching `Codemap` mid-initiative:** Requires explicit user approval; append a row to `Decisions` and update `Codemap:` in `STATUS.md`.
+
 ## Where Files Live
 
 Resolve the initiative folder in this order and use the first that applies:
@@ -71,7 +80,7 @@ Create it at the start of the first stage and update it **before ending every re
 ```markdown
 # Initiative: <name>
 
-Slug: <initiative> · Track: <with-scenario | without-scenario> · Started: <date> · Last updated: <date>
+Slug: <initiative> · Track: <with-scenario | without-scenario> · Codemap: <with-codemap | without-codemap> · Started: <date> · Last updated: <date>
 
 ## Stage status
 
@@ -110,8 +119,8 @@ Rules:
 1. **Look for existing initiatives** — `STATUS.md` files under the initiative folder.
    - One unfinished initiative that matches the user's ask → resume it.
    - Several unfinished → ask which one (list them by name and next step).
-   - None → start a new one: agree on the slug and track (using the user's explicit choice directly if stated in their prompt), create the folder and `STATUS.md`, begin stage 1.
-2. **Read `STATUS.md` first**, then only the stage files you need (the latest approved one and the one in progress). Do not re-read everything, and do not re-derive facts that an approved file already states.
+   - None → start a new one: agree on the slug, track, and codemap option (using the user's explicit choices directly if stated in their prompt), create the folder and `STATUS.md`, begin stage 1.
+2. **Read `STATUS.md` first**, then only the stage files you need (the latest approved one and the one in progress). Do not re-read everything, and do not re-derive facts that an approved file already states. When exploring large repos, follow the Token-Saver Tool Routing rules in the `context-engineering` skill if optional tools (`agy-fast`, `context-mode`, `rtk`) are available.
 3. **Do not relitigate recorded decisions.** If the user's new message contradicts one, point at the Decisions row and ask whether it has changed.
 4. **Say where you are** in one line before working: "Resuming `<initiative>`: stages 1–3 approved, stage 4 in progress."
 
@@ -150,7 +159,7 @@ Written cases such as "1. create a workspace, 2. fill the form, 3. press next…
 Sessions end and context gets compacted. After **every stage** and when the plan is approved, finish the reply with a copy-paste block the user can open a new session with. Use a fenced block tagged `text`, not `bash` — it is a prompt, not a shell command.
 
 ````text
-Continue the initiative "<initiative>" (Track: <with-scenario | without-scenario>).
+Continue the initiative "<initiative>" (Track: <with-scenario | without-scenario>, Codemap: <with-codemap | without-codemap>).
 Read first: <initiative folder>/STATUS.md, then <latest stage file>.
 Done: <what was just approved, one line>.
 Next: <stage number and name>, using the `<stage-skill>` skill.
@@ -196,6 +205,7 @@ When the user says to build, continue with the `build-and-verify` skill. It read
 - [ ] The initiative has a slug, a folder, and a `STATUS.md` created at the start
 - [ ] Stage files use the fixed names and sit in the resolved folder
 - [ ] Every approved stage has an explicit yes from the user and a date in `STATUS.md` (and stage 5 is `not applicable (without-scenario track)` when `Track: without-scenario` is recorded)
+- [ ] `Codemap:` (`with-codemap` or `without-codemap`) is recorded in `STATUS.md`; when `with-codemap`, existing `.show-my-code/` overview/module maps were checked (or `show-my-code` offered) before stage 3
 - [ ] Decisions are appended, with reasons; superseded ones are marked, not deleted
 - [ ] The project's existing documents and trackers were checked and reused, not duplicated
 - [ ] Every user-facing question used the question tool (or plain text one-at-a-time when none exists), in the user's language
