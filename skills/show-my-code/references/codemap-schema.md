@@ -55,7 +55,20 @@ Every value is plain, single-line text: Markdown and HTML are shown as typed, no
           "params": "(filter: NoteFilter, signal?: AbortSignal)", // OPTIONAL: ≤ 160 chars
           "returns": "Promise<NotePage>",     // OPTIONAL: ≤ 120 chars
           "logic": "Normalizes query params, calls GET /api/v1/notes, maps DTO to UI model, throws typed ApiError on failure.", // ≤ 260 chars
-          "calls": ["buildQuery", "http.get", "mapNoteDto"] // OPTIONAL: 0–10 called functions in order, each ≤ 64 chars
+          "calls": ["buildQuery", "http.get", "mapNoteDto"], // OPTIONAL: 0–10 called functions in order, each ≤ 64 chars
+          "trigger": "User submits filter",   // OPTIONAL: ≤ 80 chars (start trigger label)
+          "mutates": ["page = 1"],            // OPTIONAL: 0–8 mutated state items, each ≤ 64 chars
+          "participants": [                   // OPTIONAL: 2–6 swimlane participants for Inspect Logic Activity+Sequence view
+            { "id": "user", "label": "User", "kind": "actor" },           // kind: actor | component | helper | api | data
+            { "id": "api-svc", "label": "notes-api.ts", "kind": "component" },
+            { "id": "backend", "label": "GET /api/v1/notes", "kind": "api" }
+          ],
+          "sequence": [                       // OPTIONAL: 1–24 chronological steps (consecutive same `branch` renders as an ALT if/else frame)
+            { "kind": "self",   "actor": "api-svc", "label": "Normalize query params" },
+            { "kind": "call",   "from": "api-svc", "to": "backend", "label": "GET /api/v1/notes", "detail": "params: page, limit, search" },
+            { "kind": "return", "from": "backend", "to": "api-svc", "label": "200 OK { data, total }", "branch": "if 200 OK" },
+            { "kind": "return", "from": "api-svc", "to": "user",    "label": "Throw typed ApiError", "branch": "else (error)" }
+          ]
         }
       ]
     }
@@ -75,7 +88,17 @@ Every value is plain, single-line text: Markdown and HTML are shown as typed, no
   ],
   "highlights": [                             // OPTIONAL: 0–3 "worth knowing" facts, each ≤ 90 chars
     "All database access goes through lib/db.ts"
-  ]
+  ],
+  "i18n": {                                   // OPTIONAL: flat key -> translated string dictionaries for the built-in EN | ID header toggle
+    "id": {                                   // allowed locales: "en" | "id" (each value ≤ 260 chars; secret guard applies)
+      "project.tagline": "Catatan yang meringkas dirinya sendiri",
+      "layer.interface": "Antarmuka",
+      "node.web-app.label": "Aplikasi Web",
+      "node.web-app.summary": "Halaman daftar catatan, editor, dan pencarian.",
+      "seq.web-app.fetchNotes.0.label": "Normalisasi query params",
+      "seq.web-app.fetchNotes.2.branch": "jika 200 OK"
+    }
+  }
 }
 ```
 

@@ -65,6 +65,30 @@
 .smc-svg .smc-node-label { font: 500 14px var(--smc-font); fill: var(--smc-ink); letter-spacing: -0.1px; }
 .smc-svg .smc-node-sub { font: 400 11px var(--smc-mono); fill: var(--smc-ink-subtle); }
 .smc-svg .smc-node-meta { font: 500 10.5px var(--smc-mono); opacity: 0.92; }
+.smc-svg .smc-fn-k { font: 600 9.5px var(--smc-mono); letter-spacing: 0.5px; }
+.smc-svg .smc-api-kv { font: 400 10.5px var(--smc-mono); fill: var(--smc-ink-subtle); }
+.smc-svg .smc-seq-lane-bg { fill: rgba(255, 255, 255, 0.014); stroke: rgba(255, 255, 255, 0.045); stroke-width: 1; }
+.smc-svg .smc-seq-lifeline { stroke: var(--smc-hairline-strong, rgba(255, 255, 255, 0.16)); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.smc-svg .smc-seq-actbar { stroke-width: 1; }
+.smc-svg .smc-seq-alt-box { fill: rgba(155, 138, 251, 0.035); stroke: rgba(155, 138, 251, 0.34); stroke-width: 1.2; }
+.smc-svg .smc-seq-alt-tag { fill: rgba(155, 138, 251, 0.24); }
+.smc-svg .smc-seq-alt-lbl { font: 700 9.5px var(--smc-mono); fill: #d5ccff; letter-spacing: 0.5px; }
+.smc-svg .smc-seq-alt-cond { font: 600 11px var(--smc-mono); fill: #c6baff; }
+.smc-svg .smc-seq-alt-div { stroke: rgba(155, 138, 251, 0.38); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.smc-svg .smc-seq-action-bg { fill: var(--smc-surface-2, #161820); stroke-width: 1.2; }
+.smc-svg .smc-seq-self-bg { fill: var(--smc-surface-2, #161820); stroke: var(--smc-hairline-strong, rgba(255, 255, 255, 0.14)); stroke-width: 1; }
+.smc-svg .smc-seq-msg-bg { fill: var(--smc-surface-1, #111319); stroke: var(--smc-hairline, rgba(255, 255, 255, 0.1)); stroke-width: 1; }
+.smc-svg .smc-seq-num { font: 700 10px var(--smc-mono); }
+.smc-svg .smc-seq-action-txt { font: 500 11.5px var(--smc-font); fill: var(--smc-ink); }
+.smc-svg .smc-seq-call-txt { font: 500 11.5px var(--smc-mono); fill: var(--smc-ink); }
+.smc-svg .smc-seq-ret-txt { font: 400 11.5px var(--smc-mono); fill: var(--smc-ink-muted); }
+.smc-svg .smc-seq-call-line { fill: none; stroke-width: 1.8; }
+.smc-svg .smc-seq-ret-line { fill: none; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.smc-svg .smc-seq-flow-arrow { stroke: var(--smc-hairline-strong, rgba(255, 255, 255, 0.25)); stroke-width: 1.5; }
+.smc-svg .smc-seq-term-lbl { font: 500 11.5px var(--smc-mono); fill: var(--smc-ink-muted); }
+.smc-svg .smc-seq-item { cursor: pointer; }
+.smc-svg .smc-seq-item.is-active .smc-node-glow { opacity: 1; }
+.smc-svg .smc-seq-item.is-dim { opacity: 0.35; }
 .smc-svg .smc-edge { fill: none; stroke: var(--smc-edge); stroke-width: 1.25; }
 .smc-svg .smc-edge-label-bg { fill: var(--smc-surface-3); stroke: var(--smc-hairline-strong); }
 .smc-svg .smc-edge-label { font: 500 11px var(--smc-font); fill: var(--smc-ink-muted); }

@@ -103,8 +103,12 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
   }
 
   // ================================================================ data + build the UI
-  var cm = readJSON('smc-data') || {};
+  var rawCm = readJSON('smc-data') || {};
   var CFG = readJSON('smc-config') || {};
+  var savedLang = 'en';
+  try { savedLang = localStorage.getItem('smc-lang') === 'id' ? 'id' : 'en'; } catch (e) { /* ignore */ }
+  UI.setLang(savedLang);
+  var cm = UI.localizeCodemap(rawCm, UI.getLang());
   var L = SMCLayout.layout(cm);
   var m = UI.model(cm, L);
   var nodeIds = m.nodeIds, flows = m.flows, neighbors = m.neighbors;
@@ -195,6 +199,7 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
 
   // ================================================================ state
   var state = { hover: null, kfocus: null, selected: null, flow: null };
+  var drill = { nodeId: null, fnIndex: 0, selected: null, camBefore: null, refs: null, bar: null };
   var dt = { open: false, view: 'overview', bySelect: false };
   var refs = null, content = null, rootG = null, gFx = null, gFxUnder = null;
 
@@ -213,8 +218,10 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
     else if (t.hasAttribute('data-flow')) {
       var fi = +t.getAttribute('data-flow');
       if (state.flow && state.flow.fi === fi) togglePlay(); else startFlow(fi);
-    } else if (t.hasAttribute('data-node')) select(t.getAttribute('data-node'));
-    else if (t.hasAttribute('data-note')) openOverview(+t.getAttribute('data-note'));
+    } else if (t.hasAttribute('data-node')) {
+      var nid = t.getAttribute('data-node');
+      if (drill.nodeId) enterDrill(nid); else select(nid);
+    } else if (t.hasAttribute('data-note')) { if (drill.nodeId) exitDrill(); openOverview(+t.getAttribute('data-note')); }
   });
   hoverRows($('part-list'), 'button[data-node]', function (row) { setHover(row.getAttribute('data-node')); }, function () { setHover(null); });
   function syncSidebar() {
@@ -229,7 +236,108 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
   }
 
   // ================================================================ header
-  $('crumb-project').addEventListener('click', function () { openOverview(); });
+  $('crumb-project').addEventListener('click', function () { if (drill.nodeId) exitDrill(); openOverview(); });
+  function switchLanguage(nextLang) {
+    if (nextLang !== 'en' && nextLang !== 'id') return;
+    if (nextLang === UI.getLang()) return;
+    UI.setLang(nextLang);
+    try { localStorage.setItem('smc-lang', nextLang); } catch (e) { /* ignore */ }
+    cm = UI.localizeCodemap(rawCm, nextLang);
+    L = SMCLayout.layout(cm);
+    m = UI.model(cm, L);
+    nodeIds = m.nodeIds; flows = m.flows; neighbors = m.neighbors;
+
+    // Update toggle buttons & header buttons
+    Array.prototype.forEach.call(document.querySelectorAll('#lang-toggle .lang-opt'), function (b) {
+      var on = b.getAttribute('data-lang') === nextLang;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var setTxt = function (id, txt) { var el = $(id); var s = el && el.querySelector('.txt'); if (s) s.textContent = txt; };
+    setTxt('display-btn', UI.tr('display'));
+    setTxt('export-btn', UI.tr('exportBtn'));
+    setTxt('watch', UI.tr('watchExplainer'));
+    var sbSearchLbl = $('sb-search') && $('sb-search').querySelector('.lbl');
+    if (sbSearchLbl) sbSearchLbl.textContent = UI.tr('search');
+
+    // Rebuild sidebar nav sections cleanly
+    var nav = sb.querySelector('.sb-scroll');
+    if (nav) {
+      while (nav.firstChild) nav.removeChild(nav.firstChild);
+      nav.appendChild(UI.sidebarJourneys(m, { activeFlow: state.flow ? state.flow.fi : null }));
+      nav.appendChild(UI.sidebarParts(m, { activeNode: state.selected }));
+      nav.appendChild(UI.sidebarNotes(m));
+    }
+
+    // Re-render active canvas (either Drill-down Activity+Sequence or Module Map)
+    if (drill.nodeId) {
+      drill.refs = SMCRender.renderActivitySequence(svg, cm, drill.nodeId, drill.fnIndex, { lang: nextLang });
+      svg.removeAttribute('viewBox');
+      rootG = drill.refs.root;
+      var dbb = rootG.getBBox();
+      content = { x: dbb.x - 24, y: dbb.y - 60, w: dbb.width + 48, h: dbb.height + 84 };
+      syncDrillBar();
+      syncCrumbs();
+      if (drill.selected && drill.refs.items[drill.selected]) {
+        UI.setDetails(details, UI.detailsSequenceItem(m, drill.nodeId, drill.refs.fn, drill.refs.items[drill.selected]));
+      } else {
+        renderPart(drill.nodeId);
+      }
+      applyDrillState();
+      applyCam();
+    } else {
+      refs = SMCRender.renderMap(svg, cm, L, { edgeLabels: true, lanes: true });
+      svg.removeAttribute('viewBox');
+      rootG = refs.root;
+      var layers = UI.decorateMap(refs, m);
+      gFx = layers.over;
+      gFxUnder = layers.under;
+      nodeIds.forEach(function (id) {
+        var r = refs.nodes[id], d = m.nd(id);
+        r.g.setAttribute('tabindex', '0');
+        r.g.setAttribute('role', 'button');
+        r.g.setAttribute('aria-label', m.label(id) + '. ' + str(m.column(id).label) + ', ' + m.kindLabel(d.kind) + '. ' + str(d.summary));
+        r.labelY = r.label.getAttribute('y');
+      });
+      var bb = rootG.getBBox();
+      content = { x: bb.x - 8, y: bb.y - 8, w: bb.width + 16, h: bb.height + 16 };
+      applyPaths();
+      syncCrumbs();
+      if (dt.open) { if (state.selected) renderPart(state.selected); else renderOverview(); }
+      render();
+      applyCam();
+    }
+    syncSidebar();
+    toast(nextLang === 'id' ? 'Bahasa: Indonesia' : 'Language: English', 'info');
+  }
+  var langToggle = $('lang-toggle');
+  if (langToggle) {
+    langToggle.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-lang]') : null;
+      if (b) switchLanguage(b.getAttribute('data-lang'));
+    });
+  }
+  function syncCrumbs() {
+    var nav = $('crumb-project') && $('crumb-project').parentNode;
+    if (!nav) return;
+    while (nav.children.length > 2) nav.removeChild(nav.lastChild);
+    if (!drill.nodeId) {
+      var here = document.createElement('span');
+      here.className = 'crumb'; here.textContent = UI.tr('map'); here.setAttribute('aria-current', 'page');
+      nav.appendChild(here);
+      return;
+    }
+    var backBtn = document.createElement('button');
+    backBtn.type = 'button'; backBtn.className = 'crumb'; backBtn.textContent = UI.tr('map');
+    backBtn.setAttribute('data-tip', UI.tr('backToMap'));
+    backBtn.setAttribute('data-kbd', 'Esc');
+    backBtn.addEventListener('click', function () { exitDrill(); });
+    var sep2 = document.createElement('span');
+    sep2.className = 'crumb-sep'; sep2.textContent = '/'; sep2.setAttribute('aria-hidden', 'true');
+    var cur = document.createElement('span');
+    cur.className = 'crumb'; cur.textContent = m.label(drill.nodeId) + ' \u00b7 ' + UI.tr('logicSuffix'); cur.setAttribute('aria-current', 'page');
+    nav.appendChild(backBtn); nav.appendChild(sep2); nav.appendChild(cur);
+  }
 
   // ================================================================ details panel
   var hoverFromPanel = false;
@@ -261,7 +369,10 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
     if (!b || !details.contains(b)) return;
     var act = b.getAttribute('data-action');
     if (act === 'close-details') closeDetails(true);
+    else if (act === 'drill-node') enterDrill(b.getAttribute('data-node') || state.selected);
+    else if (act === 'exit-drill') exitDrill();
     else if (act === 'back') {
+      if (drill.nodeId) { exitDrill(); return; }
       deselect();
       openOverview();
       if (e.detail === 0) { var tt = $('dt-title'); if (tt) tt.focus({ preventScroll: true }); }
@@ -447,7 +558,92 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
   $('z-fit').addEventListener('click', function () { fit(true); });
 
   // ================================================================ highlight state (classes come from the UI kit)
+  function syncDrillBar() {
+    if (drill.bar && drill.bar.parentNode) drill.bar.parentNode.removeChild(drill.bar);
+    drill.bar = null;
+    if (!drill.nodeId) return;
+    drill.bar = UI.drillBar(m, drill.nodeId, drill.fnIndex);
+    drill.bar.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      if (b.getAttribute('data-action') === 'exit-drill') exitDrill();
+      else if (b.hasAttribute('data-fn-index')) enterDrill(drill.nodeId, +b.getAttribute('data-fn-index'));
+    });
+    inset.appendChild(drill.bar);
+  }
+  function applyDrillState() {
+    if (!drill.refs) return;
+    var active = drill.selected;
+    Object.keys(drill.refs.items).forEach(function (id) {
+      var g = drill.refs.items[id].g;
+      g.classList.toggle('is-active', active === id);
+      g.classList.toggle('is-dim', !!active && active !== id);
+    });
+  }
+  function defaultFnIndex(nodeId) {
+    var fns = m.functions(nodeId);
+    for (var i = 0; i < fns.length; i++) if (fns[i].name === 'render') return i;
+    return 0;
+  }
+  function enterDrill(nodeId, fnIndex) {
+    if (!nodeId || !L.nodes[nodeId]) return;
+    var fns = m.functions(nodeId);
+    if (!fns.length) { toast(m.label(nodeId) + ' has no documented functions yet.', 'info'); return; }
+    stopFlow(true);
+    if (!drill.nodeId) drill.camBefore = saveCam();
+    drill.nodeId = nodeId;
+    drill.fnIndex = (typeof fnIndex === 'number' && fnIndex >= 0 && fnIndex < fns.length) ? fnIndex : defaultFnIndex(nodeId);
+    drill.selected = null;
+    state.selected = nodeId;
+    drill.refs = SMCRender.renderActivitySequence(svg, cm, nodeId, drill.fnIndex, { lang: UI.getLang() });
+    svg.removeAttribute('viewBox');
+    rootG = drill.refs.root;
+    var bb = rootG.getBBox();
+    content = { x: bb.x - 24, y: bb.y - 60, w: bb.width + 48, h: bb.height + 84 };
+    syncDrillBar();
+    syncCrumbs();
+    syncSidebar();
+    renderPart(nodeId);
+    setDetailsOpen(true);
+    applyDrillState();
+    fit(false);
+  }
+  function exitDrill() {
+    if (!drill.nodeId) return;
+    var prevNode = drill.nodeId;
+    var prevCam = drill.camBefore;
+    drill.nodeId = null;
+    drill.fnIndex = 0;
+    drill.selected = null;
+    drill.refs = null;
+    drill.camBefore = null;
+    syncDrillBar();
+    refs = SMCRender.renderMap(svg, cm, L, { edgeLabels: true, lanes: true });
+    svg.removeAttribute('viewBox');
+    rootG = refs.root;
+    var layers = UI.decorateMap(refs, m);
+    gFx = layers.over;
+    gFxUnder = layers.under;
+    nodeIds.forEach(function (id) {
+      var r = refs.nodes[id], d = m.nd(id);
+      r.g.setAttribute('tabindex', '0');
+      r.g.setAttribute('role', 'button');
+      r.g.setAttribute('aria-label', m.label(id) + '. ' + str(m.column(id).label) + ', ' + m.kindLabel(d.kind) + '. ' + str(d.summary));
+      r.labelY = r.label.getAttribute('y');
+    });
+    var bb = rootG.getBBox();
+    content = { x: bb.x - 8, y: bb.y - 8, w: bb.width + 16, h: bb.height + 16 };
+    applyPaths();
+    syncCrumbs();
+    state.selected = prevNode;
+    renderPart(prevNode);
+    render();
+    syncSidebar();
+    if (prevCam) animateCam(prevCam, 220); else fit(false);
+  }
+
   function render() {
+    if (drill.nodeId) { applyDrillState(); return; }
     if (!refs) return;
     var F = state.flow;
     UI.applyMapState(refs, m, {
@@ -514,8 +710,9 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
 
   // ================================================================ pointer: pan, zoom, hover, click
   function wireMap() {
-    var pointers = new Map(), drag = null, pinch = null;
+    var pointers = new Map(), drag = null, pinch = null, lastClick = { key: null, at: 0 };
     function nodeFrom(t) { var g = t && t.closest ? t.closest('.smc-node') : null; return g ? g.getAttribute('data-node-id') : null; }
+    function seqFrom(t) { var g = t && t.closest ? t.closest('.smc-seq-item') : null; return g ? g.getAttribute('data-seq-id') : null; }
     function local(e) { var s = svgSize(); return { x: e.clientX - s.x, y: e.clientY - s.y }; }
     svg.addEventListener('pointerover', function (e) {
       if (e.pointerType === 'touch' || (drag && drag.moved)) return;
@@ -535,7 +732,7 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
         if (drag) drag.moved = true;
         return;
       }
-      drag = { id: e.pointerId, sx: p.x, sy: p.y, cx: cam.x, cy: cam.y, moved: false, node: nodeFrom(e.target) };
+      drag = { id: e.pointerId, sx: p.x, sy: p.y, cx: cam.x, cy: cam.y, moved: false, node: nodeFrom(e.target), seqId: seqFrom(e.target) };
     });
     svg.addEventListener('pointermove', function (e) {
       if (!pointers.has(e.pointerId)) return;
@@ -567,8 +764,34 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
       if (pointers.size < 2) pinch = null;
       if (drag && drag.id === e.pointerId) {
         if (!drag.moved && e.type === 'pointerup') {
-          if (drag.node) select(drag.node);
-          else if (state.selected) { deselect(true); if (dt.bySelect) closeDetails(false); else renderOverview(); }
+          var now = performance.now();
+          if (drill.nodeId) {
+            var sid = drag.seqId || seqFrom(e.target);
+            var isDblSeq = sid && lastClick.key === ('s:' + sid) && (now - lastClick.at) < 380;
+            lastClick = { key: sid ? ('s:' + sid) : null, at: now };
+            if (sid && drill.refs && drill.refs.items[sid]) {
+              var it = drill.refs.items[sid];
+              if (isDblSeq && it.kind === 'participant' && it.data && it.data.owner) {
+                lastClick = { key: null, at: 0 };
+                enterDrill(it.data.owner.id);
+              } else {
+                drill.selected = drill.selected === sid ? null : sid;
+                applyDrillState();
+                if (drill.selected) UI.setDetails(details, UI.detailsSequenceItem(m, drill.nodeId, drill.refs.fn, it));
+                else renderPart(drill.nodeId);
+                setDetailsOpen(true);
+              }
+            } else if (drill.selected) {
+              drill.selected = null;
+              applyDrillState();
+              renderPart(drill.nodeId);
+            }
+          } else if (drag.node) {
+            var isDblNode = lastClick.key === ('n:' + drag.node) && (now - lastClick.at) < 380;
+            lastClick = { key: 'n:' + drag.node, at: now };
+            if (isDblNode) { lastClick = { key: null, at: 0 }; enterDrill(drag.node); }
+            else select(drag.node);
+          } else if (state.selected) { deselect(true); if (dt.bySelect) closeDetails(false); else renderOverview(); }
         }
         drag = null;
         svg.classList.remove('dragging');
@@ -1035,6 +1258,7 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
     if (popKeys(e)) return;
     if (e.key === 'Escape') {
       if (typing) return;
+      if (drill.nodeId) { e.preventDefault(); exitDrill(); return; }
       if (state.selected) {
         e.preventDefault();
         var id = state.selected;

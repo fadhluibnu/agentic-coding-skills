@@ -117,7 +117,7 @@ Follow the track recorded in `STATUS.md`:
 2. **Write results** into `03-test-scenario.md`, log any failures as numbered findings F1…Fn, fix, and **re-run the scenario** as proof.
 3. **Run full frontend gates** from `02-constraints.md` (typecheck, lint, unit/component tests, production build).
 4. **If `Integration: api-integrated`**, run a final production-code audit confirming zero leftover mock imports, fallback dummy data, `useMock` flags, or hardcoded potentially-dynamic data remain outside test files.
-5. **If `Codemap: with-codemap`**, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` from static `.json`/`.md` docs and `nodes[].functions` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail verification for missing Chromium).
+5. **If `Codemap: with-codemap`**, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` from static `.json`/`.md` docs and `nodes[].functions` including `participants`/`sequence` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail verification for missing Chromium).
 6. **Clean up** temporary test fixtures/data, show `S1…Sn` → task → scenario step traceability, set `Scenario: passed`, and write `Verified — ready for the user's release decision` in `STATUS.md`.
 
 ### On the `without-scenario` track (frontend gates and traceability)
@@ -126,7 +126,7 @@ Follow the track recorded in `STATUS.md`:
 2. **If `Integration: api-integrated`**, run a final production-code audit confirming zero leftover mock imports, fallback dummy data, `useMock` flags, or hardcoded potentially-dynamic data remain outside test files.
 3. **Confirm every task's tier review is closed** and all acceptance criteria pass.
 4. **Show traceability:** each `S1…Sn` → the task that built it → the unit/component test or gate evidence that proved it.
-5. **If `Codemap: with-codemap`**, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` from static `.json`/`.md` docs and `nodes[].functions` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
+5. **If `Codemap: with-codemap`**, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` from static `.json`/`.md` docs and `nodes[].functions` including `participants`/`sequence` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
 6. Keep `Scenario: n/a (without-scenario track)` and write `Verified — ready for the user's release decision` in `STATUS.md`.
 
 Never deploy or push on your own.

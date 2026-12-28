@@ -237,5 +237,403 @@
     });
   }
 
-  root.SMCRender = { renderMap: renderMap, refit: refit, ICONS: ICONS, el: el, hexA: hexA, truncate: truncate, fitText: fitText };
+  var PART_COLORS = {
+    actor: '#9b8afb',
+    component: '#26b5ce',
+    helper: '#f2c94c',
+    api: '#4cb782',
+    data: '#f2994a'
+  };
+
+  function wrapLines(text, maxChars) {
+    var words = String(text == null ? '' : text).trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (!cur) {
+        if (w.length > maxChars) {
+          lines.push(w.slice(0, maxChars - 1) + '\u2026');
+        } else {
+          cur = w;
+        }
+      } else if (cur.length + 1 + w.length <= maxChars) {
+        cur += ' ' + w;
+      } else {
+        lines.push(cur);
+        if (w.length > maxChars) {
+          lines.push(w.slice(0, maxChars - 1) + '\u2026');
+          cur = '';
+        } else {
+          cur = w;
+        }
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function findHelperOwner(codemap, labelOrCall) {
+    var q = String(labelOrCall || '').toLowerCase();
+    var list = (codemap && codemap.nodes) || [];
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      if (String(n.label || '').toLowerCase() === q) return n;
+      var fns = n.functions || [];
+      for (var j = 0; j < fns.length; j++) {
+        if (String(fns[j].name || '').toLowerCase() === q) return n;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Auto-synthesize participants + chronological sequence when a legacy codemap.json
+   * only provides `logic`, `calls`, and `apis`.
+   */
+  function synthesizeSequence(codemap, node, fn) {
+    if (Array.isArray(fn.participants) && fn.participants.length >= 2 && Array.isArray(fn.sequence) && fn.sequence.length >= 1) {
+      return { participants: fn.participants, sequence: fn.sequence };
+    }
+    var participants = [
+      { id: 'caller', label: fn.trigger ? truncate(fn.trigger, 26) : 'User / Caller', kind: 'actor' },
+      { id: 'self', label: truncate(fn.file || node.label || 'Component', 26), kind: 'component' }
+    ];
+    var calls = Array.isArray(fn.calls) ? fn.calls : [];
+    var apis = Array.isArray(node.apis) ? node.apis : [];
+    var hasHelper = calls.some(function (c) { return c !== 'client.get' && c !== 'view' && c !== 'dispatch'; });
+    var matchedApis = apis.filter(function (a) {
+      var hay = (String(fn.logic || '') + ' ' + calls.join(' ')).toLowerCase();
+      var seg = String(a.path || '').split('/').pop().toLowerCase();
+      return (seg && hay.indexOf(seg) >= 0) ||
+        (calls.indexOf('client.get') >= 0 && String(a.path || '').indexOf('export') < 0) ||
+        (calls.indexOf('LivewireApiClient.apiLink') >= 0 && String(a.path || '').indexOf('export') >= 0);
+    });
+    if (hasHelper) {
+      var helperOwner = null;
+      for (var i = 0; i < calls.length; i++) {
+        var o = findHelperOwner(codemap, calls[i]);
+        if (o && o.id !== node.id) { helperOwner = o; break; }
+      }
+      participants.push({ id: 'helpers', label: truncate(helperOwner ? helperOwner.label : 'Helpers', 26), kind: 'helper' });
+    }
+    if (matchedApis.length) {
+      var firstApi = matchedApis[0];
+      participants.push({ id: 'api', label: truncate((firstApi.method || 'GET') + ' ' + firstApi.path, 28), kind: 'api' });
+    }
+
+    var seq = [];
+    seq.push({ kind: 'call', from: 'caller', to: 'self', label: fn.name + (fn.params || '()') });
+    var clauses = String(fn.logic || '').split(/(?:,\s+and\s+|,\s+)/i).map(function (s) { return s.trim().replace(/\.$/, ''); }).filter(Boolean);
+    if (clauses.length) {
+      clauses.forEach(function (cl) {
+        seq.push({ kind: 'action', actor: 'self', label: cl.charAt(0).toUpperCase() + cl.slice(1) });
+      });
+    }
+    calls.forEach(function (c) {
+      if (c === 'client.get' || c === 'view' || c === 'dispatch') return;
+      if (hasHelper) {
+        seq.push({ kind: 'call', from: 'self', to: 'helpers', label: c + '()' });
+        seq.push({ kind: 'return', from: 'helpers', to: 'self', label: 'returns result' });
+      }
+    });
+    matchedApis.forEach(function (a) {
+      seq.push({ kind: 'call', from: 'self', to: 'api', label: String(a.method || 'GET').toUpperCase() + ' ' + a.path, detail: a.params ? ('params: ' + a.params) : undefined });
+      seq.push({ kind: 'return', from: 'api', to: 'self', label: a.response ? truncate(a.response, 54) : '200 OK', detail: a.source ? ('Doc: ' + a.source) : undefined });
+    });
+    seq.push({ kind: 'return', from: 'self', to: 'caller', label: 'returns ' + (fn.returns || 'void') });
+    return { participants: participants, sequence: seq };
+  }
+
+  /**
+   * Render a chronological top-to-bottom Hybrid Activity + Sequence Diagram for one function
+   * directly inside the main #map SVG (DOM APIs + textContent only; zero innerHTML).
+   */
+  function renderActivitySequence(svg, codemap, nodeId, fnIndex, opts) {
+    opts = opts || {};
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var light = opts.theme === 'light';
+    svg.setAttribute('class', ((svg.getAttribute('class') || '').replace(/\bsmc-(svg|light)\b/g, '') + ' smc-svg' + (light ? ' smc-light' : '')).replace(/\s+/g, ' ').trim());
+
+    var node = null;
+    ((codemap && codemap.nodes) || []).forEach(function (n) { if (n.id === nodeId) node = n; });
+    if (!node) return null;
+    var fns = Array.isArray(node.functions) ? node.functions : [];
+    var idx = (typeof fnIndex === 'number' && fnIndex >= 0 && fnIndex < fns.length) ? fnIndex : 0;
+    var fn = fns[idx];
+    if (!fn) return null;
+
+    var resolved = synthesizeSequence(codemap, node, fn);
+    var participants = resolved.participants;
+    var sequence = resolved.sequence;
+
+    var defs = el('defs', null, svg);
+    [
+      ['smc-seq-arrow', light ? '#4a4d55' : '#9aa3b5'],
+      ['smc-seq-arrow-accent', '#26b5ce'],
+      ['smc-seq-arrow-emerald', '#4cb782'],
+      ['smc-seq-arrow-amber', '#f2c94c'],
+      ['smc-seq-arrow-violet', '#9b8afb']
+    ].forEach(function (a) {
+      var m = el('marker', { id: a[0], viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 6.5, markerHeight: 6.5, orient: 'auto' }, defs);
+      el('path', { d: 'M1,1.5 L8.5,5 L1,8.5 z', fill: a[1] }, m);
+    });
+
+    var rootG = el('g', { class: 'smc-root smc-seq-root' }, svg);
+    var gLanes = el('g', { class: 'smc-seq-lanes' }, rootG);
+    var gAlts = el('g', { class: 'smc-seq-alts' }, rootG);
+    var gLines = el('g', { class: 'smc-seq-lifelines' }, rootG);
+    var gSteps = el('g', { class: 'smc-seq-steps' }, rootG);
+    var gHeads = el('g', { class: 'smc-seq-heads' }, rootG);
+
+    var laneW = 296;
+    var padX = 56;
+    var headY = 28, headH = 54, headW = 240;
+    var pMap = {};
+    var pList = participants.map(function (p, i) {
+      var cx = padX + i * laneW + laneW / 2;
+      var color = PART_COLORS[p.kind] || '#9b8afb';
+      var owner = p.kind === 'helper' ? findHelperOwner(codemap, p.label) : null;
+      if (owner && owner.id === nodeId) owner = null;
+      var rec = { id: p.id, label: p.label, kind: p.kind, index: i, cx: cx, laneX: padX + i * laneW, color: color, owner: owner, firstY: null, lastY: null };
+      pMap[p.id] = rec;
+      return rec;
+    });
+    var fallbackP = pList[0];
+    function getP(id) { return (id && pMap[id]) || fallbackP; }
+
+    var totalW = padX * 2 + pList.length * laneW;
+    var curY = headY + headH + 42;
+
+    // 1. Start node (solid black/accent circle ala Activity Diagram)
+    var firstStep = sequence[0];
+    var startActor = getP(firstStep ? (firstStep.actor || firstStep.from) : pList[0].id);
+    var startY = curY;
+    curY += 46;
+
+    // 2. Measure every step & group consecutive `branch` steps into ALT frames
+    var altBlocks = [];
+    var curAlt = null;
+    var stepGeom = [];
+
+    sequence.forEach(function (st, si) {
+      var br = st.branch ? String(st.branch).trim() : '';
+      if (br) {
+        if (!curAlt) {
+          curAlt = { startY: curY - 4, branches: [{ label: br, y: curY - 4, stepIndices: [] }], endY: curY };
+          altBlocks.push(curAlt);
+          curY += 30;
+        } else if (curAlt.branches[curAlt.branches.length - 1].label !== br) {
+          curAlt.branches.push({ label: br, y: curY - 4, stepIndices: [] });
+          curY += 32;
+        }
+        curAlt.branches[curAlt.branches.length - 1].stepIndices.push(si);
+      } else if (curAlt) {
+        curAlt.endY = curY + 4;
+        curAlt = null;
+        curY += 18;
+      }
+
+      var h = 52;
+      var lines = [];
+      var detailLines = [];
+      if (st.kind === 'action') {
+        lines = wrapLines(st.label, 28);
+        detailLines = st.detail ? wrapLines(st.detail, 30).slice(0, 2) : [];
+        h = Math.max(46, 22 + lines.length * 16 + (detailLines.length ? 4 + detailLines.length * 13 : 0));
+      } else if (st.kind === 'self') {
+        lines = wrapLines(st.label, 26);
+        h = Math.max(54, 24 + lines.length * 15);
+      } else {
+        // call / return horizontal arrow
+        lines = wrapLines(st.label, 34);
+        detailLines = st.detail ? wrapLines(st.detail, 40).slice(0, 1) : [];
+        h = Math.max(52, 28 + lines.length * 15 + (detailLines.length ? 15 : 0));
+      }
+
+      var y = curY;
+      var midY = y + h / 2;
+      var pFrom = getP(st.actor || st.from);
+      var pTo = getP(st.to || st.actor || st.from);
+      [pFrom, pTo].forEach(function (pr) {
+        if (pr.firstY === null) pr.firstY = y;
+        pr.lastY = y + h;
+      });
+
+      stepGeom.push({ index: si, step: st, y: y, h: h, midY: midY, lines: lines, detailLines: detailLines, pFrom: pFrom, pTo: pTo });
+      curY += h + 16;
+      if (curAlt) curAlt.endY = curY;
+    });
+    if (curAlt) {
+      curAlt.endY = curY + 2;
+      curY += 20;
+    }
+
+    // 3. End node (bullseye circle ala Activity Diagram)
+    var lastGeom = stepGeom[stepGeom.length - 1];
+    var endActor = lastGeom ? lastGeom.pTo : startActor;
+    var endY = curY + 24;
+    var bottomY = endY + 46;
+
+    // Draw Swimlane backgrounds + vertical lifelines + activation bars
+    pList.forEach(function (p) {
+      el('rect', { class: 'smc-seq-lane-bg', x: p.laneX + 8, y: headY + headH + 8, width: laneW - 16, height: bottomY - (headY + headH + 16), rx: 10 }, gLanes);
+      el('line', { class: 'smc-seq-lifeline', x1: p.cx, y1: headY + headH, x2: p.cx, y2: bottomY - 12 }, gLines);
+      if (p.firstY !== null && p.lastY !== null) {
+        el('rect', {
+          class: 'smc-seq-actbar',
+          x: p.cx - 5, y: p.firstY - 4, width: 10, height: Math.max(24, p.lastY - p.firstY + 8), rx: 3,
+          fill: hexA(p.color, 0.24), stroke: hexA(p.color, 0.65)
+        }, gLines);
+      }
+    });
+
+    // Draw ALT / IF-ELSE frames behind steps
+    altBlocks.forEach(function (alt) {
+      var ax = padX + 12, aw = totalW - padX * 2 - 24;
+      var ag = el('g', { class: 'smc-seq-alt' }, gAlts);
+      el('rect', { class: 'smc-seq-alt-box', x: ax, y: alt.startY, width: aw, height: Math.max(40, alt.endY - alt.startY), rx: 10 }, ag);
+      // Top-left ALT tag
+      el('path', { class: 'smc-seq-alt-tag', d: 'M' + ax + ',' + (alt.startY + 10) + ' Q' + ax + ',' + alt.startY + ' ' + (ax + 10) + ',' + alt.startY + ' L' + (ax + 44) + ',' + alt.startY + ' L' + (ax + 44) + ',' + (alt.startY + 14) + ' L' + (ax + 36) + ',' + (alt.startY + 22) + ' L' + ax + ',' + (alt.startY + 22) + ' Z' }, ag);
+      var tagT = el('text', { class: 'smc-seq-alt-lbl', x: ax + 10, y: alt.startY + 14.5 }, ag);
+      tagT.textContent = 'ALT';
+      alt.branches.forEach(function (br, bi) {
+        if (bi > 0) {
+          el('line', { class: 'smc-seq-alt-div', x1: ax, y1: br.y, x2: ax + aw, y2: br.y }, ag);
+        }
+        var condT = el('text', { class: 'smc-seq-alt-cond', x: bi === 0 ? (ax + 54) : (ax + 14), y: br.y + 15.5 }, ag);
+        condT.textContent = '[' + br.label + ']';
+      });
+    });
+
+    // Draw Participant headers (clickable / double-clickable for cross-module helper jump)
+    var items = {};
+    pList.forEach(function (p) {
+      var hid = 'part-' + p.id;
+      var hx = p.cx - headW / 2;
+      var hg = el('g', { class: 'smc-node smc-seq-item smc-seq-head', 'data-seq-id': hid, transform: 'translate(' + hx + ',' + headY + ')' }, gHeads);
+      el('rect', { class: 'smc-node-glow', x: -3, y: -3, width: headW + 6, height: headH + 6, rx: 12, fill: 'none', stroke: p.color, 'stroke-width': 2, opacity: 0 }, hg);
+      el('rect', { class: 'smc-node-bg', x: 0.5, y: 0.5, width: headW - 1, height: headH - 1, rx: 10 }, hg);
+      el('rect', { x: 10, y: 1, width: headW - 20, height: 2.5, rx: 1, fill: p.color }, hg);
+      var kt = el('text', { class: 'smc-fn-k', x: headW / 2, y: 18, 'text-anchor': 'middle', fill: p.color }, hg);
+      kt.textContent = p.owner ? ('HELPER \u2197 ' + p.owner.label.toUpperCase()) : p.kind.toUpperCase();
+      var lt = el('text', { class: 'smc-node-label', x: headW / 2, y: 37, 'text-anchor': 'middle' }, hg);
+      lt.textContent = truncate(p.label, 26);
+      items[hid] = { g: hg, kind: 'participant', data: p };
+    });
+
+    // Draw ● Start node + downward arrow to first step
+    var startWord = opts.lang === 'id' ? 'Mulai' : 'Start';
+    var endWord = opts.lang === 'id' ? 'Selesai' : 'End';
+    var startG = el('g', { class: 'smc-seq-start' }, gSteps);
+    el('circle', { cx: startActor.cx, cy: startY, r: 10, fill: startActor.color }, startG);
+    var stLbl = el('text', { class: 'smc-seq-term-lbl', x: startActor.cx + 18, y: startY + 4 }, startG);
+    stLbl.textContent = startWord + (fn.trigger ? ': ' + truncate(fn.trigger, 30) : '');
+    if (stepGeom.length) {
+      el('line', { class: 'smc-seq-flow-arrow', x1: startActor.cx, y1: startY + 11, x2: startActor.cx, y2: stepGeom[0].y - 3, 'marker-end': 'url(#smc-seq-arrow-violet)' }, startG);
+    }
+
+    // Draw chronological steps (action / self / call / return)
+    stepGeom.forEach(function (sg) {
+      var st = sg.step;
+      var sid = 'step-' + sg.index;
+      var g = el('g', { class: 'smc-node smc-seq-item', 'data-seq-id': sid }, gSteps);
+      var num = String(sg.index + 1);
+
+      if (st.kind === 'action') {
+        var bw = 246, bx = sg.pFrom.cx - bw / 2;
+        el('rect', { class: 'smc-node-glow', x: bx - 3, y: sg.y - 3, width: bw + 6, height: sg.h + 6, rx: 14, fill: 'none', stroke: sg.pFrom.color, 'stroke-width': 2, opacity: 0 }, g);
+        el('rect', { class: 'smc-seq-action-bg', x: bx, y: sg.y, width: bw, height: sg.h, rx: 11, stroke: hexA(sg.pFrom.color, 0.45) }, g);
+        // Step number badge
+        el('circle', { cx: bx + 15, cy: sg.y + 15, r: 8, fill: hexA(sg.pFrom.color, 0.2) }, g);
+        var nt = el('text', { class: 'smc-seq-num', x: bx + 15, y: sg.y + 18.5, 'text-anchor': 'middle', fill: sg.pFrom.color }, g);
+        nt.textContent = num;
+        var ty = sg.y + 19;
+        sg.lines.forEach(function (ln, li) {
+          var t = el('text', { class: 'smc-seq-action-txt', x: li === 0 ? (bx + 29) : (bx + 14), y: ty }, g);
+          t.textContent = ln;
+          ty += 16;
+        });
+        sg.detailLines.forEach(function (ln) {
+          var dt = el('text', { class: 'smc-api-kv', x: bx + 14, y: ty + 1 }, g);
+          dt.textContent = ln;
+          ty += 13;
+        });
+      } else if (st.kind === 'self') {
+        var sx = sg.pFrom.cx;
+        var loopW = 34, y1 = sg.y + 10, y2 = sg.y + sg.h - 10;
+        var dLoop = 'M' + (sx + 5) + ',' + y1 + ' L' + (sx + loopW) + ',' + y1 + ' L' + (sx + loopW) + ',' + y2 + ' L' + (sx + 8) + ',' + y2;
+        el('path', { class: 'smc-seq-call-line', d: dLoop, stroke: sg.pFrom.color, 'marker-end': 'url(#smc-seq-arrow-accent)' }, g);
+        var pillX = sx + loopW + 8, pillW = 192;
+        el('rect', { class: 'smc-node-glow', x: pillX - 3, y: sg.y - 2, width: pillW + 6, height: sg.h + 4, rx: 10, fill: 'none', stroke: sg.pFrom.color, 'stroke-width': 2, opacity: 0 }, g);
+        el('rect', { class: 'smc-seq-self-bg', x: pillX, y: sg.y + 1, width: pillW, height: sg.h - 2, rx: 8 }, g);
+        var ty2 = sg.y + 18;
+        sg.lines.forEach(function (ln, li) {
+          var t = el('text', { class: 'smc-seq-action-txt', x: pillX + 10, y: ty2 }, g);
+          t.textContent = (li === 0 ? (num + '. ') : '') + ln;
+          ty2 += 15;
+        });
+      } else {
+        // Horizontal call (solid) or return (dashed) arrow across swimlanes
+        var isRet = st.kind === 'return';
+        var xA = sg.pFrom.cx, xB = sg.pTo.cx;
+        if (xA === xB) xB = xA + 160;
+        var dir = xB > xA ? 1 : -1;
+        var xStart = xA + dir * 6;
+        var xEnd = xB - dir * 8;
+        var ay = sg.y + sg.h - (sg.detailLines.length ? 22 : 12);
+        var arrowColor = isRet ? '#9aa3b5' : (sg.pTo.kind === 'api' ? '#4cb782' : (sg.pTo.kind === 'helper' ? '#f2c94c' : '#26b5ce'));
+        var arrowMarker = isRet ? 'smc-seq-arrow' : (sg.pTo.kind === 'api' ? 'smc-seq-arrow-emerald' : (sg.pTo.kind === 'helper' ? 'smc-seq-arrow-amber' : 'smc-seq-arrow-accent'));
+        el('line', {
+          class: isRet ? 'smc-seq-ret-line' : 'smc-seq-call-line',
+          x1: xStart, y1: ay, x2: xEnd, y2: ay,
+          stroke: arrowColor,
+          'marker-end': 'url(#' + arrowMarker + ')'
+        }, g);
+        // Clickable hit target + label pill above arrow (never clips long labels)
+        var midX = (xStart + xEnd) / 2;
+        var maxLineLen = sg.lines.reduce(function (mx, ln, li) { return Math.max(mx, ln.length + (li === 0 ? (num.length + 2) : 0)); }, 12);
+        var spanW = Math.max(180, Math.abs(xEnd - xStart) - 14);
+        var labelW = Math.min(spanW, Math.max(136, Math.round(maxLineLen * 6.9 + 22)));
+        var pillH = 12 + sg.lines.length * 14.5;
+        var pillY = ay - pillH - 6;
+        el('rect', { class: 'smc-node-glow', x: midX - labelW / 2 - 3, y: pillY - 3, width: labelW + 6, height: pillH + 6, rx: 9, fill: 'none', stroke: arrowColor, 'stroke-width': 2, opacity: 0 }, g);
+        el('rect', { class: 'smc-seq-msg-bg', x: midX - labelW / 2, y: pillY, width: labelW, height: pillH, rx: 6 }, g);
+        sg.lines.forEach(function (ln, li) {
+          var t = el('text', { class: isRet ? 'smc-seq-ret-txt' : 'smc-seq-call-txt', x: midX, y: pillY + 15 + li * 14.5, 'text-anchor': 'middle' }, g);
+          t.textContent = (li === 0 ? (num + '. ') : '') + ln;
+        });
+        if (sg.detailLines.length) {
+          var dt2 = el('text', { class: 'smc-api-kv', x: midX, y: ay + 14, 'text-anchor': 'middle' }, g);
+          dt2.textContent = sg.detailLines[0];
+        }
+      }
+
+      items[sid] = { g: g, kind: 'step', index: sg.index, data: st, from: sg.pFrom, to: sg.pTo };
+    });
+
+    // Draw ◉ End node (bullseye circle ala Activity Diagram)
+    var endG = el('g', { class: 'smc-seq-end' }, gSteps);
+    if (lastGeom) {
+      el('line', { class: 'smc-seq-flow-arrow', x1: endActor.cx, y1: lastGeom.y + lastGeom.h + 2, x2: endActor.cx, y2: endY - 14, 'marker-end': 'url(#smc-seq-arrow)' }, endG);
+    }
+    el('circle', { cx: endActor.cx, cy: endY, r: 12, fill: 'none', stroke: endActor.color, 'stroke-width': 2 }, endG);
+    el('circle', { cx: endActor.cx, cy: endY, r: 6.5, fill: endActor.color }, endG);
+    var endLbl = el('text', { class: 'smc-seq-term-lbl', x: endActor.cx + 20, y: endY + 4 }, endG);
+    endLbl.textContent = endWord + ' (' + (fn.returns || 'void') + ')';
+
+    return {
+      root: rootG,
+      items: items,
+      width: totalW,
+      height: bottomY,
+      participants: pList,
+      steps: stepGeom,
+      node: node,
+      fn: fn,
+      fnIndex: idx
+    };
+  }
+
+  root.SMCRender = { renderMap: renderMap, renderActivitySequence: renderActivitySequence, refit: refit, ICONS: ICONS, el: el, hexA: hexA, truncate: truncate, fitText: fitText };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

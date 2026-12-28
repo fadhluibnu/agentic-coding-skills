@@ -19,17 +19,21 @@ import { isSensitivePath } from './scan.mjs';
 
 const KINDS = ['ui', 'api', 'logic', 'data', 'auth', 'external', 'config', 'job', 'util'];
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'WS', 'GRAPHQL'];
+const PARTICIPANT_KINDS = ['actor', 'component', 'helper', 'api', 'data'];
+const SEQUENCE_KINDS = ['action', 'call', 'self', 'return'];
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const KEYS = {
-  top: ['version', 'project', 'layers', 'nodes', 'edges', 'flows', 'highlights'],
+  top: ['version', 'project', 'layers', 'nodes', 'edges', 'flows', 'highlights', 'i18n'],
   project: ['name', 'tagline', 'summary', 'stack', 'stats'],
   stats: ['files', 'lines', 'languages'],
   language: ['name', 'share'],
   layer: ['id', 'label'],
   node: ['id', 'label', 'layer', 'kind', 'summary', 'files', 'loc', 'apis', 'functions'],
   api: ['method', 'path', 'source', 'params', 'response', 'purpose'],
-  fn: ['name', 'file', 'params', 'returns', 'logic', 'calls'],
+  fn: ['name', 'file', 'params', 'returns', 'logic', 'calls', 'trigger', 'mutates', 'participants', 'sequence'],
+  participant: ['id', 'label', 'kind'],
+  seq: ['kind', 'actor', 'from', 'to', 'label', 'detail', 'branch'],
   edge: ['from', 'to', 'label'],
   flow: ['id', 'title', 'steps'],
   step: ['node', 'caption'],
@@ -377,6 +381,58 @@ export function validateCodemap(obj, { repo } = {}) {
               const calls = arr(fn.calls, `${fp}.calls`, 0, 10, 'list up to 10 called functions in order');
               if (calls) calls.forEach((c, k) => str(c, `${fp}.calls[${k}]`, 64));
             }
+            if (fn.trigger !== undefined) str(fn.trigger, `${fp}.trigger`, 80);
+            if (fn.mutates !== undefined) {
+              const muts = arr(fn.mutates, `${fp}.mutates`, 0, 8, 'list up to 8 mutated state properties');
+              if (muts) muts.forEach((m, k) => str(m, `${fp}.mutates[${k}]`, 64));
+            }
+            const partIds = new Set();
+            if (fn.participants !== undefined) {
+              const parts = arr(fn.participants, `${fp}.participants`, 2, 6, 'list 2–6 swimlane participants');
+              if (parts) {
+                parts.forEach((pt, k) => {
+                  const pp = `${fp}.participants[${k}]`;
+                  if (!isObj(pt)) { err(`${pp} must be an object like {"id":"user","label":"User","kind":"actor"}`); return; }
+                  unknownKeys(pt, KEYS.participant, pp);
+                  if (id(pt.id, `${pp}.id`)) {
+                    if (partIds.has(pt.id)) err(`${pp}.id "${shown(pt.id)}" is duplicated in ${fp}.participants`);
+                    else partIds.add(pt.id);
+                  }
+                  str(pt.label, `${pp}.label`, 32);
+                  if (str(pt.kind, `${pp}.kind`, 16) && !PARTICIPANT_KINDS.includes(pt.kind)) {
+                    err(`${pp}.kind "${shown(pt.kind)}" is not allowed; use one of: ${PARTICIPANT_KINDS.join(', ')}`);
+                  }
+                });
+              }
+            }
+            if (fn.sequence !== undefined) {
+              const seqs = arr(fn.sequence, `${fp}.sequence`, 1, 24, 'list 1–24 chronological activity/sequence steps');
+              if (seqs) {
+                seqs.forEach((sq, k) => {
+                  const sp = `${fp}.sequence[${k}]`;
+                  if (!isObj(sq)) { err(`${sp} must be an object like {"kind":"action","actor":"card","label":"..."}`); return; }
+                  unknownKeys(sq, KEYS.seq, sp);
+                  const validKind = str(sq.kind, `${sp}.kind`, 12) && SEQUENCE_KINDS.includes(sq.kind);
+                  if (!validKind) {
+                    err(`${sp}.kind "${shown(sq.kind)}" is not allowed; use one of: ${SEQUENCE_KINDS.join(', ')}`);
+                  }
+                  str(sq.label, `${sp}.label`, 140);
+                  if (sq.detail !== undefined) str(sq.detail, `${sp}.detail`, 220);
+                  if (sq.branch !== undefined) str(sq.branch, `${sp}.branch`, 64);
+                  const checkRef = (val, pathLabel) => {
+                    if (str(val, pathLabel, 40) && partIds.size > 0 && !partIds.has(val)) {
+                      err(`${pathLabel} "${shown(val)}" does not match any id in ${fp}.participants (${[...partIds].join(', ')})`);
+                    }
+                  };
+                  if (sq.kind === 'action' || sq.kind === 'self') {
+                    checkRef(sq.actor, `${sp}.actor`);
+                  } else if (sq.kind === 'call' || sq.kind === 'return') {
+                    checkRef(sq.from, `${sp}.from`);
+                    checkRef(sq.to, `${sp}.to`);
+                  }
+                });
+              }
+            }
           });
         }
       }
@@ -454,6 +510,26 @@ export function validateCodemap(obj, { repo } = {}) {
   if (obj.highlights !== undefined) {
     const hl = arr(obj.highlights, 'highlights', 0, 3, 'keep only the 3 most useful facts');
     if (hl) hl.forEach((h, i) => str(h, `highlights[${i}]`, 90));
+  }
+
+  // ── i18n (optional flat key->string dictionaries per locale: en, id) ──
+  if (obj.i18n !== undefined) {
+    if (!isObj(obj.i18n)) {
+      err(`i18n must be an object like {"id": {"project.tagline": "..."}} (got ${typeName(obj.i18n)})`);
+    } else {
+      unknownKeys(obj.i18n, ['en', 'id'], 'i18n');
+      for (const loc of ['en', 'id']) {
+        if (obj.i18n[loc] === undefined) continue;
+        const dict = obj.i18n[loc];
+        if (!isObj(dict)) {
+          err(`i18n.${loc} must be an object of key -> translated string`);
+          continue;
+        }
+        for (const [k, v] of Object.entries(dict)) {
+          str(v, `i18n.${loc}["${shown(k, 40)}"]`, 260);
+        }
+      }
+    }
   }
 
   // ── secret / PII / invisible-character guard over every string (keys too) ──

@@ -492,6 +492,105 @@
     return wrap;
   }
 
+  var I18N = {
+    en: {
+      journeys: 'Journeys', parts: 'Parts', worthKnowing: 'Worth knowing', search: 'Search',
+      map: 'Map', overview: 'Overview', display: 'Display', exportBtn: 'Export',
+      watchExplainer: 'Watch explainer', properties: 'Properties', stack: 'Stack',
+      languages: 'Languages', size: 'Size', connections: 'Connections', layers: 'Layers',
+      layer: 'Layer', kind: 'Kind', loc: 'Lines of code', share: 'Share of code',
+      keyFiles: 'Key files', apisUsed: 'APIs used', functionsLogic: 'Functions & logic',
+      talksTo: 'Talks to', usedBy: 'Used by', inJourneys: 'In journeys',
+      inspectLogic: 'Inspect logic on canvas', backToMap: 'Back to module map',
+      stepDetails: 'Step details', fnLabel: 'Function', typeLabel: 'Type',
+      flowLabel: 'Flow', actorLabel: 'Actor', condLabel: 'Condition',
+      detailLabel: 'Detail', fileLabel: 'File', logicSuffix: 'Logic',
+      openHelperLogic: 'Open {name} logic',
+      params: 'Params', response: 'Response', doc: 'Doc', calls: 'Calls',
+      madeWith: 'Made with ', switchLangTip: 'Switch language (EN / ID)'
+    },
+    id: {
+      journeys: 'Alur', parts: 'Komponen', worthKnowing: 'Perlu diketahui', search: 'Cari',
+      map: 'Peta', overview: 'Ringkasan', display: 'Tampilan', exportBtn: 'Ekspor',
+      watchExplainer: 'Tonton video', properties: 'Properti', stack: 'Teknologi',
+      languages: 'Bahasa', size: 'Ukuran', connections: 'Koneksi', layers: 'Lapisan',
+      layer: 'Lapisan', kind: 'Jenis', loc: 'Baris kode', share: 'Porsi kode',
+      keyFiles: 'File utama', apisUsed: 'API digunakan', functionsLogic: 'Fungsi & logic',
+      talksTo: 'Memanggil', usedBy: 'Dipanggil oleh', inJourneys: 'Dalam alur',
+      inspectLogic: 'Lihat logic di canvas', backToMap: 'Kembali ke peta modul',
+      stepDetails: 'Detail langkah', fnLabel: 'Fungsi', typeLabel: 'Tipe',
+      flowLabel: 'Alur', actorLabel: 'Aktor', condLabel: 'Kondisi',
+      detailLabel: 'Detail', fileLabel: 'File', logicSuffix: 'Logic',
+      openHelperLogic: 'Buka logic {name}',
+      params: 'Param', response: 'Respons', doc: 'Dok', calls: 'Memanggil',
+      madeWith: 'Dibuat dengan ', switchLangTip: 'Ganti bahasa (EN / ID)'
+    }
+  };
+  var currentLang = 'en';
+  function setLang(lang) { currentLang = lang === 'id' ? 'id' : 'en'; return currentLang; }
+  function getLang() { return currentLang; }
+  function tr(key, vars) {
+    var dict = I18N[currentLang] || I18N.en;
+    var s = (dict && dict[key]) || I18N.en[key] || key;
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.replace('{' + k + '}', String(vars[k])); });
+    return s;
+  }
+
+  /** Return a localized deep copy of codemap using optional codemap.i18n[lang] flat dictionary. */
+  function localizeCodemap(rawCm, lang) {
+    var d = rawCm && rawCm.i18n && rawCm.i18n[lang];
+    if (!d || typeof d !== 'object') return rawCm;
+    var cm = JSON.parse(JSON.stringify(rawCm));
+    var g = function (k, fb) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : fb; };
+    if (cm.project) {
+      cm.project.tagline = g('project.tagline', cm.project.tagline);
+      cm.project.summary = g('project.summary', cm.project.summary);
+    }
+    if (Array.isArray(cm.layers)) {
+      cm.layers.forEach(function (l) { l.label = g('layer.' + l.id, l.label); });
+    }
+    if (Array.isArray(cm.nodes)) {
+      cm.nodes.forEach(function (n) {
+        n.label = g('node.' + n.id + '.label', n.label);
+        n.summary = g('node.' + n.id + '.summary', n.summary);
+        if (Array.isArray(n.apis)) {
+          n.apis.forEach(function (a, ai) { a.purpose = g('api.' + n.id + '.' + ai + '.purpose', a.purpose); });
+        }
+        if (Array.isArray(n.functions)) {
+          n.functions.forEach(function (fn) {
+            fn.logic = g('fn.' + n.id + '.' + fn.name + '.logic', fn.logic);
+            if (fn.trigger !== undefined) fn.trigger = g('fn.' + n.id + '.' + fn.name + '.trigger', fn.trigger);
+            if (Array.isArray(fn.sequence)) {
+              fn.sequence.forEach(function (sq, si) {
+                var pfx = 'seq.' + n.id + '.' + fn.name + '.' + si;
+                sq.label = g(pfx + '.label', sq.label);
+                if (sq.detail !== undefined) sq.detail = g(pfx + '.detail', sq.detail);
+                if (sq.branch !== undefined) sq.branch = g(pfx + '.branch', sq.branch);
+              });
+            }
+          });
+        }
+      });
+    }
+    if (Array.isArray(cm.edges)) {
+      cm.edges.forEach(function (e, ei) {
+        if (e.label !== undefined) e.label = g('edge.' + ei, g('edge.' + e.from + '->' + e.to, e.label));
+      });
+    }
+    if (Array.isArray(cm.flows)) {
+      cm.flows.forEach(function (f) {
+        f.title = g('flow.' + f.id + '.title', f.title);
+        if (Array.isArray(f.steps)) {
+          f.steps.forEach(function (st, si) { st.caption = g('flow.' + f.id + '.step.' + si, st.caption); });
+        }
+      });
+    }
+    if (Array.isArray(cm.highlights)) {
+      cm.highlights = cm.highlights.map(function (hl, hi) { return g('highlight.' + hi, hl); });
+    }
+    return cm;
+  }
+
   // ------------------------------------------------------------------ sidebar
   function sbSection(id, title, listTag, listId) {
     var sec = h('section', 'sb-sec');
@@ -511,7 +610,7 @@
   }
   function sidebarJourneys(m, o) {
     o = o || {};
-    var s = sbSection('sec-journeys', 'Journeys', 'ul', 'journey-list');
+    var s = sbSection('sec-journeys', tr('journeys'), 'ul', 'journey-list');
     m.flows.forEach(function (f, fi) {
       var li = h('li');
       li.appendChild(journeyRow(m, fi, { active: o.activeFlow === fi }));
@@ -523,7 +622,7 @@
   function sidebarParts(m, o) {
     o = o || {};
     var L = m.L;
-    var s = sbSection('sec-parts', 'Parts', 'div', 'part-list');
+    var s = sbSection('sec-parts', tr('parts'), 'div', 'part-list');
     L.columns.forEach(function (c) {
       var ids = m.nodeIds.filter(function (id) { return L.nodes[id].col === c.index; })
         .sort(function (a, b) { return L.nodes[a].row - L.nodes[b].row; });
@@ -540,7 +639,7 @@
     return s.sec;
   }
   function sidebarNotes(m) {
-    var s = sbSection('sec-notes', 'Worth knowing', 'ul', 'note-list');
+    var s = sbSection('sec-notes', tr('worthKnowing'), 'ul', 'note-list');
     m.highlights.forEach(function (text, i) {
       var li = h('li');
       var b = h('button', 'sb-row note');
@@ -584,7 +683,7 @@
     var sk = h('span');
     sk.id = 'sb-search-kbd';
     sk.appendChild(kbds(m.mod + ' K'));
-    search.appendChild(sic); search.appendChild(h('span', 'lbl', 'Search')); search.appendChild(sk);
+    search.appendChild(sic); search.appendChild(h('span', 'lbl', tr('search'))); search.appendChild(sk);
     top.appendChild(ws); top.appendChild(search);
     var nav = h('nav', 'sb-scroll');
     nav.setAttribute('aria-label', 'Map contents');
@@ -634,13 +733,23 @@
     if (m.langs.length) stats.appendChild(langBar(m, 64, true));
     if (!stats.children.length) stats.hidden = true;
     var actions = h('div', 'vh-actions');
-    actions.appendChild(button({ label: 'Display', icon: 'sliders', id: 'display-btn', tip: 'Display options',
+    var langWrap = h('div', 'lang-toggle');
+    langWrap.id = 'lang-toggle';
+    attrs(langWrap, { role: 'group', 'aria-label': 'Language', 'data-tip': tr('switchLangTip') });
+    ['en', 'id'].forEach(function (lc) {
+      var lb = h('button', 'lang-opt' + (currentLang === lc ? ' active' : ''), lc.toUpperCase());
+      lb.type = 'button';
+      attrs(lb, { 'data-lang': lc, 'aria-pressed': currentLang === lc ? 'true' : 'false' });
+      langWrap.appendChild(lb);
+    });
+    actions.appendChild(langWrap);
+    actions.appendChild(button({ label: tr('display'), icon: 'sliders', id: 'display-btn', tip: tr('display'),
       attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'display-pop' } }));
-    actions.appendChild(button({ label: 'Export', icon: 'download', id: 'export-btn', tip: 'Export', kbd: 'E',
+    actions.appendChild(button({ label: tr('exportBtn'), icon: 'download', id: 'export-btn', tip: tr('exportBtn'), kbd: 'E',
       attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'export-menu' } }));
     actions.appendChild(button({ variant: 'ghost', iconOnly: true, icon: 'panel', id: 'details-btn', ariaLabel: 'Toggle details panel', tip: 'Toggle details', kbd: ']',
       attrs: { 'aria-pressed': o.details ? 'true' : 'false' } }));
-    actions.appendChild(button({ variant: 'primary', label: 'Watch explainer', icon: 'play-fill', id: 'watch', tip: 'Watch the explainer', kbd: 'V',
+    actions.appendChild(button({ variant: 'primary', label: tr('watchExplainer'), icon: 'play-fill', id: 'watch', tip: tr('watchExplainer'), kbd: 'V',
       pill: o.videoDuration || '', pillId: 'watch-dur', attrs: { 'aria-haspopup': 'dialog' } }));
     vh.appendChild(show); vh.appendChild(crumbs); vh.appendChild(stats); vh.appendChild(actions);
     return vh;
@@ -741,7 +850,7 @@
     var L = m.L, P = m.P;
     var head = h('div', 'dt-head');
     head.id = 'dt-head';
-    var t = h('div', 'ttl quiet', 'Overview');
+    var t = h('div', 'ttl quiet', tr('overview'));
     t.id = 'dt-title';
     t.tabIndex = -1;
     head.appendChild(t);
@@ -822,6 +931,17 @@
     var body = h('div', 'dt-body');
     body.id = 'dt-body';
     if (d.summary) body.appendChild(h('p', 'dt-p lead', d.summary));
+    if (m.functions(id).length) {
+      var cta = h('div', 'dt-drill-cta');
+      cta.appendChild(button({
+        variant: 'primary',
+        size: 'sm',
+        label: tr('inspectLogic'),
+        icon: 'arrow',
+        attrs: { 'data-action': 'drill-node', 'data-node': id }
+      }));
+      body.appendChild(cta);
+    }
     var ps = dsec('Properties');
     ps.className = 'dt-sec ' + (d.summary ? 'after-lead' : 'first');
     var dl = h('dl', 'props');
@@ -852,7 +972,7 @@
 
     var fl = m.files(id);
     if (fl.length) {
-      var fs = dsec('Key files', fl.length);
+      var fs = dsec(tr('keyFiles'), fl.length);
       var ul = h('ul', 'dt-rows');
       fl.forEach(function (f) {
         var li = h('li', 'dt-row file');
@@ -868,7 +988,7 @@
     }
     var apis = m.apis(id);
     if (apis.length) {
-      var as = dsec('APIs used', apis.length);
+      var as = dsec(tr('apisUsed'), apis.length);
       var al = h('ul', 'dt-cards');
       apis.forEach(function (a) {
         var li = h('li', 'dt-card api-card');
@@ -904,7 +1024,7 @@
     }
     var fns = m.functions(id);
     if (fns.length) {
-      var fnsSec = dsec('Functions & logic', fns.length);
+      var fnsSec = dsec(tr('functionsLogic'), fns.length);
       var fnsList = h('ul', 'dt-cards');
       fns.forEach(function (fn) {
         var li = h('li', 'dt-card fn-card');
@@ -983,6 +1103,92 @@
     if (ob) aside.replaceChild(view.body, ob); else aside.appendChild(view.body);
     aside.setAttribute('data-view', view.view || '');
     return aside;
+  }
+
+  function drillBar(m, nodeId, activeFnIndex) {
+    var bar = h('div', 'drillbar');
+    bar.id = 'drillbar';
+    if (!nodeId) { bar.hidden = true; return bar; }
+    bar.appendChild(button({
+      variant: 'secondary',
+      size: 'sm',
+      label: tr('map'),
+      icon: 'back',
+      tip: tr('backToMap'),
+      kbd: 'Esc',
+      attrs: { 'data-action': 'exit-drill' }
+    }));
+    var sep = h('span', 'drill-sep');
+    sep.setAttribute('aria-hidden', 'true');
+    bar.appendChild(sep);
+    var tabs = h('div', 'drill-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Functions in ' + m.label(nodeId));
+    m.functions(nodeId).forEach(function (fn, idx) {
+      var b = h('button', 'drill-tab' + (idx === activeFnIndex ? ' active' : ''), fn.name + '()');
+      b.type = 'button';
+      attrs(b, { role: 'tab', 'aria-selected': idx === activeFnIndex ? 'true' : 'false', 'data-fn-index': idx });
+      tabs.appendChild(b);
+    });
+    bar.appendChild(tabs);
+    return bar;
+  }
+
+  function detailsSequenceItem(m, nodeId, fn, item) {
+    var head = h('div', 'dt-head part');
+    head.id = 'dt-head';
+    head.appendChild(button({
+      variant: 'ghost', size: 'sm', iconOnly: true, icon: 'back',
+      ariaLabel: 'Back to module map', tip: 'Back to module map',
+      attrs: { 'data-action': 'exit-drill' }
+    }));
+    var titleText = item.kind === 'participant'
+      ? str(item.data.label)
+      : ('Step ' + (item.index + 1) + ' · ' + str(item.data.kind).toUpperCase());
+    var t = h('h2', 'ttl', titleText);
+    t.id = 'dt-title';
+    t.tabIndex = -1;
+    head.appendChild(t);
+    head.appendChild(closeDetailsButton());
+
+    var body = h('div', 'dt-body');
+    body.id = 'dt-body';
+    var navRow = h('div', 'dt-drill-cta');
+    navRow.appendChild(button({ variant: 'secondary', size: 'sm', label: tr('backToMap'), icon: 'back', attrs: { 'data-action': 'exit-drill' } }));
+    body.appendChild(navRow);
+
+    if (item.kind === 'step') {
+      var st = item.data;
+      body.appendChild(h('p', 'dt-p lead', st.label || ''));
+      var sec = dsec(tr('stepDetails'));
+      var dl = h('dl', 'props');
+      prop(dl, tr('fnLabel'), h('code', null, str(fn.name) + (fn.params || '()') + ' \u2192 ' + (fn.returns || 'void')));
+      prop(dl, tr('typeLabel'), str(st.kind).toUpperCase());
+      if (st.kind === 'call' || st.kind === 'return') {
+        prop(dl, tr('flowLabel'), str(item.from.label) + (st.kind === 'return' ? ' \u21e0 ' : ' \u2192 ') + str(item.to.label));
+      } else {
+        prop(dl, tr('actorLabel'), str(item.from.label));
+      }
+      if (st.branch) prop(dl, tr('condLabel'), '[' + st.branch + ']');
+      if (st.detail) prop(dl, tr('detailLabel'), h('code', null, st.detail));
+      if (fn.file) prop(dl, tr('fileLabel'), h('code', null, fn.file));
+      sec.appendChild(dl);
+      body.appendChild(sec);
+    } else if (item.kind === 'participant') {
+      var p = item.data;
+      body.appendChild(h('p', 'dt-p lead', p.owner ? ('Cross-module helper defined in ' + p.owner.label) : ('Swimlane participant (' + p.kind + ') in ' + fn.name + '()')));
+      if (p.owner) {
+        var jw = h('div', 'dt-drill-cta');
+        jw.appendChild(button({
+          variant: 'primary', size: 'sm',
+          label: tr('openHelperLogic', { name: p.owner.label }),
+          icon: 'arrow',
+          attrs: { 'data-action': 'drill-node', 'data-node': p.owner.id }
+        }));
+        body.appendChild(jw);
+      }
+    }
+    return { head: head, body: body, view: 'drill' };
   }
 
   // ------------------------------------------------------------------ command menu
@@ -1615,7 +1821,8 @@
     statBand: statBand, journey: journey,
     frame: frame, sidebar: sidebar, viewHeader: viewHeader, zoomBar: zoomBar,
     sidebarJourneys: sidebarJourneys, sidebarParts: sidebarParts, sidebarNotes: sidebarNotes,
-    detailsOverview: detailsOverview, detailsPart: detailsPart, setDetails: setDetails, richText: richText,
+    detailsOverview: detailsOverview, detailsPart: detailsPart, detailsSequenceItem: detailsSequenceItem, drillBar: drillBar, setDetails: setDetails,
+    setLang: setLang, getLang: getLang, tr: tr, localizeCodemap: localizeCodemap, richText: richText,
     exportItems: exportItems, search: search, fillCommandList: fillCommandList, firstEnabled: firstEnabled, commandMenu: commandMenu, highlight: hl,
     flowBar: flowBar, updateFlowBar: updateFlowBar, flowProgress: flowProgress,
     displayPopover: displayPopover, projectMenu: projectMenu, exportMenu: exportMenu, setExportRow: setExportRow,
