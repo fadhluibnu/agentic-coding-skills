@@ -53,9 +53,12 @@ Why this order: intent before ideas, ideas before spec, the quality bar before t
 
 ### Codemap Option (`with-codemap` vs `without-codemap`)
 
-- **`with-codemap`:** runs at two points during planning (both strictly read-only on application code):
-  1. **AS-IS context (before drafting `01-spec.md`):** check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and `.show-my-code/modules/<module-slug>/codemap.json` for any module touched by the initiative. Read existing maps as architectural context; if missing or stale on an existing codebase, offer/run the `show-my-code` skill (Single Module Mode or Overview Mode, `--no-video`).
-  2. **TO-BE Blueprint (at the end of Stage 3, before `01-spec.md` approval):** run the `show-my-code` skill in **Planned Blueprint Mode** (`--no-video`), writing to `.show-my-code/plans/<initiative>/` (separate from AS-IS maps) with `nodes[].apis` (traced from static API docs when applicable) and `nodes[].functions` (`name`, `file`, `params`, `returns`, `logic`, `calls`, plus `participants` & `sequence` with `branch` for core/branching flows) so the user can visually verify planned components, API contracts, and chronological Activity + Sequence logic before approving `01-spec.md` and advancing to Stages 4 and 6.
+- **`with-codemap`:** runs at two points during planning (both strictly read-only on application code) and **always maps per module** whenever an initiative touches 2+ modules:
+  1. **AS-IS context (before drafting `01-spec.md`):** check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and **each affected module's** `.show-my-code/modules/<module-slug>/codemap.json`. Read existing maps as architectural context; if missing or stale on an existing codebase, offer/run the `show-my-code` skill **one module at a time** (Single Module Mode, `--no-video`, or Batch Mode for 5+ modules; never merge multiple modules into one codemap).
+  2. **TO-BE Blueprint (at the end of Stage 3, before `01-spec.md` approval):** run the `show-my-code` skill in **Planned Blueprint Mode** (`--no-video`), keeping planned blueprints separate from AS-IS maps:
+     - **Single-module initiative:** write to `.show-my-code/plans/<initiative>/`.
+     - **Multi-module initiative (2+ modules):** **create one dedicated TO-BE blueprint per affected module** at `.show-my-code/plans/<initiative>/<module-slug>/` — **never** combine multiple modules into one `codemap.json`. Each per-module blueprint carries its own internal nodes (max 12), `nodes[].apis` (from static API docs when applicable), `nodes[].functions` (`name`, `file`, `params`, `returns`, `logic`, `calls`, plus `participants` & `sequence` with `branch` and `why`/`input`/`output` data traces). Optionally, `.show-my-code/plans/<initiative>/` may hold only a thin cross-module overview (1 node per module) when cross-module flows need visualizing, while every module's internal detail lives in its own `<module-slug>/` folder.
+     - Record the affected module slugs in `STATUS.md` (`Modules: <slug1>, <slug2>, ...`) and point the user to `<repo>/.show-my-code/dashboard.html` to inspect every planned module map in one place before approving `01-spec.md`.
   - If `show-my-code` setup (Playwright/Chromium) is not installed yet, ask before running setup or continue without blocking planning.
 - **`without-codemap`:** do not read, create, or invoke `show-my-code` during planning or build.
 - **Choosing `Codemap`:** If the user specifies it in their prompt (e.g., `with-codemap` or `without-codemap`), record it directly in `STATUS.md` without asking again. Otherwise, ask once at initiative setup via the structured question tool (putting `with-codemap` first as `(Recommended)` for existing or multi-module repos, and `without-codemap` for tiny/greenfield changes).
@@ -83,7 +86,7 @@ Create it at the start of the first stage and update it **before ending every re
 ```markdown
 # Initiative: <name>
 
-Slug: <initiative> · Track: <with-scenario | without-scenario> · Codemap: <with-codemap | without-codemap> · Started: <date> · Last updated: <date>
+Slug: <initiative> · Track: <with-scenario | without-scenario> · Codemap: <with-codemap | without-codemap> · Modules: <module-slug(s) or single> · Started: <date> · Last updated: <date>
 
 ## Stage status
 
@@ -202,13 +205,14 @@ When the user says to build, continue with the `build-and-verify` skill. It read
 - Questions asked as a numbered list in chat while a question tool was available
 - The continuation prompt missing at the end of a stage, or tagged `bash`
 - A resumed session that re-derives facts instead of reading the approved files
+- On `with-codemap` with 2+ modules: collapsing multiple modules into a single combined `codemap.json` instead of generating one blueprint per module under `.show-my-code/plans/<initiative>/<module-slug>/`
 
 ## Verification
 
 - [ ] The initiative has a slug, a folder, and a `STATUS.md` created at the start
 - [ ] Stage files use the fixed names and sit in the resolved folder
 - [ ] Every approved stage has an explicit yes from the user and a date in `STATUS.md` (and stage 5 is `not applicable (without-scenario track)` when `Track: without-scenario` is recorded)
-- [ ] `Codemap:` (`with-codemap` or `without-codemap`) is recorded in `STATUS.md`; when `with-codemap`, AS-IS maps were checked before stage 3 and a TO-BE blueprint (`.show-my-code/plans/<initiative>/`) was generated for user visual verification at stage 3 (or setup-missing fallback recorded)
+- [ ] `Codemap:` (`with-codemap` or `without-codemap`) and `Modules:` are recorded in `STATUS.md`; when `with-codemap`, AS-IS maps were checked per module before stage 3 and TO-BE blueprint(s) were generated at `.show-my-code/plans/<initiative>/` (single module) or **one per module** at `.show-my-code/plans/<initiative>/<module-slug>/` (2+ modules, linked from `.show-my-code/dashboard.html`) for user visual verification at stage 3 (or setup-missing fallback recorded)
 - [ ] Decisions are appended, with reasons; superseded ones are marked, not deleted
 - [ ] The project's existing documents and trackers were checked and reused, not duplicated
 - [ ] Every user-facing question used the question tool (or plain text one-at-a-time when none exists), in the user's language

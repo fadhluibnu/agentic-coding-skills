@@ -102,7 +102,7 @@ When all tasks are done and their reviews closed, follow the branch recorded in 
 5. **Run the full checks** (the task-level and full commands from `02-constraints.md`).
 6. **Clean up** the test data the scenario created.
 7. **Show traceability:** each success criterion S1…Sn → the task that built it → the scenario step that proved it.
-8. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` and `nodes[].functions` including `participants`/`sequence` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail the build verification for missing Chromium).
+8. If `Codemap: with-codemap`, refresh **each affected module individually** (from `STATUS.md` `Modules:` and the changed diff) using the `show-my-code` skill (Single Module Mode per `<module-slug>` with `--repo "<repo>/<module-dir>" --no-video` writing to `.show-my-code/modules/<module-slug>/`, keeping `nodes[].apis` and `nodes[].functions` including `participants`/`sequence` with `why`/`input`/`output` up to date — **never** combine multiple modules into one `codemap.json`; use Batch Mode if 5+ modules changed; run Overview Mode only if top-level domains/flows changed). Update `.show-my-code/modules/INDEX.md` for every refreshed module and verify `<repo>/.show-my-code/dashboard.html` updated. Record `Codemap: updated (modules: <slug1>, <slug2>, ...; dashboard.html)` (or `Codemap: skipped (<reason>)` if setup is missing—never fail the build verification for missing Chromium).
 9. Set `Scenario: passed` and a final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ### On the `without-scenario` track (gates and traceability)
@@ -110,7 +110,7 @@ When all tasks are done and their reviews closed, follow the branch recorded in 
 1. **Run the full verification checks** from `02-constraints.md` on the final tree.
 2. **Confirm every task's tier review is closed** and all acceptance criteria pass.
 3. **Show traceability:** each success criterion S1…Sn → the task that built it → the automated test or gate evidence that proved it.
-4. If `Codemap: with-codemap`, refresh affected module map(s) using the `show-my-code` skill (Single Module Mode, `--no-video`, keeping `nodes[].apis` and `nodes[].functions` including `participants`/`sequence` up to date; Overview Mode only if domains or top-level flows changed) and update `.show-my-code/modules/INDEX.md`. Record `Codemap: updated (<path>)` (or `Codemap: skipped (<reason>)` if setup is missing).
+4. If `Codemap: with-codemap`, refresh **each affected module individually** (from `STATUS.md` `Modules:` and the changed diff) using the `show-my-code` skill (Single Module Mode per `<module-slug>` with `--repo "<repo>/<module-dir>" --no-video` writing to `.show-my-code/modules/<module-slug>/`, keeping `nodes[].apis` and `nodes[].functions` including `participants`/`sequence` with `why`/`input`/`output` up to date — **never** combine multiple modules into one `codemap.json`; use Batch Mode if 5+ modules changed; run Overview Mode only if top-level domains/flows changed). Update `.show-my-code/modules/INDEX.md` for every refreshed module and verify `<repo>/.show-my-code/dashboard.html` updated. Record `Codemap: updated (modules: <slug1>, <slug2>, ...; dashboard.html)` (or `Codemap: skipped (<reason>)` if setup is missing).
 5. Keep `Scenario: n/a (without-scenario track)` and write the final line in `STATUS.md`: `Verified — ready for the user's release decision`. Deploying or releasing is the user's call, not a step you take on your own.
 
 ## The Continuation Prompt
@@ -149,6 +149,7 @@ Ask me through the question tool, one question at a time.
 - Scenario results written without evidence, or "passed" without a re-run after fixes
 - `STATUS.md` or `04-plan.md` out of date with the code
 - Passing a checkpoint without the user's go
+- On `with-codemap` with 2+ changed modules: merging multiple modules into one `codemap.json` instead of refreshing each `.show-my-code/modules/<module-slug>/` individually
 
 ## Verification
 
@@ -158,6 +159,6 @@ Ask me through the question tool, one question at a time.
 - [ ] Every checkpoint was reported and approved before moving on
 - [ ] On `with-scenario`: the live scenario ran, results and findings are written in `03-test-scenario.md`, fixes were re-verified by a second run, and test data was cleaned up. On `without-scenario`: the full verification checks from `02-constraints.md` passed on the final tree
 - [ ] Every success criterion traces to a task and to scenario evidence (on `with-scenario`) or automated test/gate evidence (on `without-scenario`)
-- [ ] On `with-codemap`: affected module map(s) and `modules/INDEX.md` were refreshed (or skipped with reason recorded). On `without-codemap`: `Codemap: n/a (without-codemap)` kept in `STATUS.md`
+- [ ] On `with-codemap`: **every** affected module's map (`.show-my-code/modules/<module-slug>/`), `modules/INDEX.md`, and `dashboard.html` were refreshed individually (or skipped with reason recorded). On `without-codemap`: `Codemap: n/a (without-codemap)` kept in `STATUS.md`
 - [ ] Commit policy was followed; nothing was released by you
 - [ ] `STATUS.md` ends at `Verified — ready for the user's release decision`

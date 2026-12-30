@@ -23,7 +23,8 @@ Because each map caps at **12 nodes** for readability, repositories with many mo
 ├── scan.json & codemap.json         # Level 1 (AS-IS): System / domain overview (6–12 grouped domains)
 ├── index.html, report.pdf, map.*    # High-level architecture map
 ├── plans/
-│   └── <initiative>/                # TO-BE Blueprint: planned architecture & flows for Stage 3 verification
+│   └── <initiative>/                # TO-BE Blueprint (single module, or thin cross-module overview)
+│       └── <module-slug>/           # Multi-module plan: 1 dedicated TO-BE blueprint per affected module
 └── modules/
     ├── INDEX.md                     # Registry of all modules (slug, path, domain, status, updated)
     └── <module-slug>/               # Level 2 (AS-IS): Detailed internal map per module (6–9 nodes)
@@ -83,7 +84,7 @@ Determine the mode from the user's request (or from the calling conductor):
 | **1. Overview Mode** | `<repo>/.show-my-code/` | Whole repo (AS-IS) → 6–12 grouped domains + creates/updates `modules/INDEX.md` |
 | **2. Single Module Mode** | `<repo>/.show-my-code/modules/<module-slug>/` | Deep dive or update for 1 specific module (AS-IS, 6–9 internal nodes) |
 | **3. Batch / Refresh Mode** | `<repo>/.show-my-code/modules/<module-slug>/` (in batches) | Mapping or rebuilding many modules (including **100+ modules**) safely across sessions |
-| **4. Planned Blueprint Mode (TO-BE)** | `<repo>/.show-my-code/plans/<initiative>/` | Visual verification of planned logic, components, and flows at the end of Stage 3 (`01-spec.md`) before coding |
+| **4. Planned Blueprint Mode (TO-BE)** | `<repo>/.show-my-code/plans/<initiative>/` (1 module) or `<repo>/.show-my-code/plans/<initiative>/<module-slug>/` (2+ modules) | Visual verification of planned logic, components, and flows at the end of Stage 3 (`01-spec.md`) before coding — **always 1 blueprint per module** when a plan spans multiple modules |
 
 If `<repo>/.show-my-code/` already exists, verify first that it contains no symlinks (`find "<repo>/.show-my-code" -type l` on POSIX, or PowerShell `Get-ChildItem -Recurse` checking `LinkType`) and is not git-tracked (`git -C "<repo>" ls-files .show-my-code`) — if either is true, stop and ask the user before writing.
 
@@ -152,11 +153,17 @@ Never try to deeply read and generate maps for 100+ modules in a single context 
 
 ## Mode 4: Planned Blueprint Mode (TO-BE — Stage 3 Verification)
 
-Use at the end of Stage 3 (`01-spec.md`) when `Codemap: with-codemap` is active so the user can visually verify the planned logic, boundaries, and flows before approving `01-spec.md` and writing `04-plan.md`. Writing to `.show-my-code/plans/<initiative>/` keeps planned blueprints strictly separate from AS-IS codebase maps (`.show-my-code/` and `.show-my-code/modules/<module-slug>/`).
+Use at the end of Stage 3 (`01-spec.md`) when `Codemap: with-codemap` is active so the user can visually verify the planned logic, boundaries, and flows before approving `01-spec.md` and writing `04-plan.md`. Writing under `.show-my-code/plans/<initiative>/` keeps planned blueprints strictly separate from AS-IS codebase maps (`.show-my-code/` and `.show-my-code/modules/<module-slug>/`).
 
-1. **Draft `<repo>/.show-my-code/plans/<initiative>/codemap.json`** from the drafted `01-spec.md` (and any AS-IS context) following `references/codemap-schema.md`:
-   - `project.name`: `<initiative> (Planned)` (≤ 32 chars).
-   - **4–12 nodes** representing the planned components, services, state/data layers, and external boundaries.
+**Single-module vs Multi-module rule (mandatory):**
+- **Single-module initiative:** write one blueprint at `<repo>/.show-my-code/plans/<initiative>/`.
+- **Multi-module initiative (2+ modules):** **create one dedicated TO-BE blueprint per affected module** at `<repo>/.show-my-code/plans/<initiative>/<module-slug>/` — **never** merge multiple modules into one giant `codemap.json`. Optionally, `<repo>/.show-my-code/plans/<initiative>/` may hold only a thin cross-module overview (1 node per planned module) if cross-module journeys need visualizing, while each module's internal components, APIs, and function sequences stay in its own `<module-slug>/` folder.
+
+For each planned module (`<planDir>` = `.show-my-code/plans/<initiative>` for single-module, or `.show-my-code/plans/<initiative>/<module-slug>` per module):
+
+1. **Draft `<repo>/<planDir>/codemap.json`** from the drafted `01-spec.md` (or `01-spec-<module-id>.md`) and AS-IS context following `references/codemap-schema.md`:
+   - `project.name`: `<module-or-initiative> (Planned)` (≤ 32 chars).
+   - **4–12 nodes** representing the planned components, services, state/data layers, and external boundaries of **that module**.
    - `files`: planned or existing repo-relative paths (paths that do not exist yet only produce non-blocking warnings in `validate.mjs` and have `loc` omitted automatically).
    - `apis`: planned endpoints traced strictly from the project's Postman `.json` or Markdown `.md` API docs (`method`, `path`, `source`, `params`, `response`, `purpose`) — never probe live APIs.
    - `functions`: planned functions per node/file with `name`, `file`, `params`, `returns`, `logic`, `calls`, and—for core/branching logic—`participants` + `sequence` (with `branch` labels for `if/else` and `why`/`input`/`output` sample data traces) so the user can visually verify the chronological Activity + Sequence flow and data transformations before coding.
@@ -164,11 +171,11 @@ Use at the end of Stage 3 (`01-spec.md`) when `Codemap: with-codemap` is active 
    - `highlights`: up to 3 key architectural decisions or trade-offs from `01-spec.md`.
 2. **Validate and render (`--no-video` default):**
    ```bash
-   node "$SKILL_DIR/scripts/validate.mjs" "<repo>/.show-my-code/plans/<initiative>/codemap.json" --repo "<repo>"
-   node "$SKILL_DIR/scripts/build.mjs" "<repo>/.show-my-code/plans/<initiative>" --repo "<repo>" --no-video
+   node "$SKILL_DIR/scripts/validate.mjs" "<repo>/<planDir>/codemap.json" --repo "<repo>"
+   node "$SKILL_DIR/scripts/build.mjs" "<repo>/<planDir>" --repo "<repo>" --no-video
    ```
-   Fix all **errors** (warnings for not-yet-created planned file paths are expected and safe).
-3. **Present for visual verification:** open `<repo>/.show-my-code/plans/<initiative>/index.html` (or give the exact path + `report.pdf`) alongside the Stage 3 summary so the user can click through nodes and guided flows and confirm the logic before approving `01-spec.md`.
+   Fix all **errors** (warnings for not-yet-created planned file paths are expected and safe). `build.mjs` automatically updates `<repo>/.show-my-code/dashboard.html` with every per-module blueprint.
+3. **Present for visual verification:** open `<repo>/.show-my-code/dashboard.html` (for multi-module plans) or `<repo>/<planDir>/index.html` alongside the Stage 3 summary so the user can click through each planned module's nodes, data traces, and guided flows before approving `01-spec.md`.
 
 ## Video Option (Optional)
 
@@ -206,6 +213,7 @@ If `<outDir>/codemap.json` already exists (and the symlink/git-tracked safety ch
 - User code executed, built, installed, or live APIs probed during scanning or mapping
 - `codemap.json` hand-writing `project.stats` or `nodes[].loc` instead of letting `build.mjs` measure them
 - Trying to process dozens or 100+ modules in one turn instead of batching through `modules/INDEX.md`
+- Collapsing a multi-module plan (2+ modules) into a single `.show-my-code/plans/<initiative>/codemap.json` instead of creating one per-module blueprint at `.show-my-code/plans/<initiative>/<module-slug>/`
 - Missing `--repo "<repo>/<module-dir>"` on `validate.mjs` or `build.mjs` in Single Module Mode
 - `node_modules/` committed or created inside a user's project repo (setup belongs inside `$SKILL_DIR`)
 - `.show-my-code/` created as a symlink, tracked in git without user permission, or `.gitignore` edited silently

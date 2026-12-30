@@ -58,6 +58,22 @@ function summarizeCodemap(file) {
   }
 }
 
+function buildEntry(slug, itemDir, href, extra = {}) {
+  const meta = summarizeCodemap(path.join(itemDir, 'codemap.json'));
+  return {
+    slug,
+    name: (meta && meta.name) || slug,
+    summary: (meta && meta.summary) || '',
+    summaryId: (meta && meta.summaryId) || null,
+    parts: (meta && meta.parts) || 0,
+    apiCount: (meta && meta.apiCount) || 0,
+    apiList: (meta && meta.apiList) || [],
+    fnCount: (meta && meta.fnCount) || 0,
+    href,
+    ...extra,
+  };
+}
+
 function scanSubdir(root, sub) {
   const out = [];
   const dir = path.join(root, sub);
@@ -67,19 +83,24 @@ function scanSubdir(root, sub) {
     if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
     const slug = entry.name;
     const itemDir = path.join(dir, slug);
-    if (!isRealFile(path.join(itemDir, 'index.html'))) continue;
-    const meta = summarizeCodemap(path.join(itemDir, 'codemap.json'));
-    out.push({
-      slug,
-      name: (meta && meta.name) || slug,
-      summary: (meta && meta.summary) || '',
-      summaryId: (meta && meta.summaryId) || null,
-      parts: (meta && meta.parts) || 0,
-      apiCount: (meta && meta.apiCount) || 0,
-      apiList: (meta && meta.apiList) || [],
-      fnCount: (meta && meta.fnCount) || 0,
-      href: `${sub}/${encodeURIComponent(slug)}/index.html`,
-    });
+    if (isRealFile(path.join(itemDir, 'index.html'))) {
+      out.push(buildEntry(slug, itemDir, `${sub}/${encodeURIComponent(slug)}/index.html`));
+    }
+    // Support per-module plans nested under plans/<initiative>/<module-slug>/
+    if (sub === 'plans') {
+      for (const child of fs.readdirSync(itemDir, { withFileTypes: true })) {
+        if (!child.isDirectory() || child.isSymbolicLink()) continue;
+        const modSlug = child.name;
+        const modDir = path.join(itemDir, modSlug);
+        if (!isRealFile(path.join(modDir, 'index.html'))) continue;
+        out.push(buildEntry(
+          `${slug}/${modSlug}`,
+          modDir,
+          `plans/${encodeURIComponent(slug)}/${encodeURIComponent(modSlug)}/index.html`,
+          { initiative: slug, moduleSlug: modSlug }
+        ));
+      }
+    }
   }
   out.sort((a, b) => a.name.localeCompare(b.name));
   return out;
@@ -216,7 +237,7 @@ a { color: inherit; text-decoration: none; }
 
   function match(item, q) {
     if (!q) return true;
-    var hay = [item.name, item.slug, item.summary, item.summaryId, (item.apiList || []).join(' ')].join(' ').toLowerCase();
+    var hay = [item.name, item.slug, item.initiative || '', item.moduleSlug || '', item.summary, item.summaryId, (item.apiList || []).join(' ')].join(' ').toLowerCase();
     return q.split(/\\s+/).every(function (t) { return hay.indexOf(t) >= 0; });
   }
 
@@ -226,8 +247,12 @@ a { color: inherit; text-decoration: none; }
     var main = h('div', 'row-main');
     var ttl = h('div', 'row-title');
     ttl.appendChild(document.createTextNode(item.name));
-    if (isPlan) ttl.appendChild(h('span', 'badge-plan', 'TO-BE'));
-    else ttl.appendChild(h('span', 'row-slug', item.slug));
+    if (isPlan) {
+      ttl.appendChild(h('span', 'badge-plan', item.initiative ? ('TO-BE · ' + item.initiative) : 'TO-BE'));
+      if (item.moduleSlug) ttl.appendChild(h('span', 'row-slug', item.moduleSlug));
+    } else {
+      ttl.appendChild(h('span', 'row-slug', item.slug));
+    }
     main.appendChild(ttl);
     var sum = (state.lang === 'id' && item.summaryId) ? item.summaryId : item.summary;
     if (sum) main.appendChild(h('p', 'row-sum', sum));

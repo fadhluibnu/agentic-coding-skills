@@ -225,13 +225,17 @@ async function main() {
   });
   console.log(`✓ map    → ${mapFile} (${Date.now() - t0} ms)`);
 
-  // 3b. Auto-update minimalist dashboard hub (<repo>/.show-my-code/dashboard.html) when inside a .show-my-code tree.
-  const parentName = path.basename(path.dirname(outDir));
-  const dashRoot = path.basename(outDir) === '.show-my-code'
-    ? outDir
-    : (parentName === 'modules' || parentName === 'plans')
-      ? path.dirname(path.dirname(outDir))
-      : null;
+  // 3b. Auto-update minimalist dashboard hub (<repo>/.show-my-code/dashboard.html) when inside a .show-my-code tree
+  //     (supports .show-my-code/, .show-my-code/modules/<slug>/, .show-my-code/plans/<initiative>/,
+  //     and multi-module plans at .show-my-code/plans/<initiative>/<module-slug>/).
+  let dashRoot = null;
+  let cur = outDir;
+  for (let depth = 0; depth <= 3; depth++) {
+    if (path.basename(cur) === '.show-my-code') { dashRoot = cur; break; }
+    const next = path.dirname(cur);
+    if (next === cur) break;
+    cur = next;
+  }
   if (dashRoot && fs.existsSync(dashRoot)) {
     try {
       const { buildDashboard } = await import('./build-dashboard.mjs');

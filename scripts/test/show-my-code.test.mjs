@@ -199,14 +199,18 @@ test('buildMap embeds detailsFunctionSummary, lookupCalledFn, and data trace UI'
   }
 });
 
-test('buildDashboard generates self-contained CSP-valid dashboard.html for overview, modules, and plans', async () => {
+test('buildDashboard generates self-contained CSP-valid dashboard.html for overview, modules, and single + nested multi-module plans', async () => {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'smc-dash-test-'));
   try {
     const smcRoot = path.join(tmp, 'demo-repo', '.show-my-code');
     const modDir = path.join(smcRoot, 'modules', 'orders');
     const planDir = path.join(smcRoot, 'plans', 'checkout-v2');
+    const multiPlanA = path.join(smcRoot, 'plans', 'q2-revamp', 'orders');
+    const multiPlanB = path.join(smcRoot, 'plans', 'q2-revamp', 'billing');
     await fs.mkdir(modDir, { recursive: true });
     await fs.mkdir(planDir, { recursive: true });
+    await fs.mkdir(multiPlanA, { recursive: true });
+    await fs.mkdir(multiPlanB, { recursive: true });
 
     const cm = baseCodemap();
     await fs.writeFile(path.join(smcRoot, 'index.html'), '<!doctype html><title>Overview</title>');
@@ -215,16 +219,24 @@ test('buildDashboard generates self-contained CSP-valid dashboard.html for overv
     await fs.writeFile(path.join(modDir, 'codemap.json'), JSON.stringify({ ...cm, project: { ...cm.project, name: 'Orders Module' } }));
     await fs.writeFile(path.join(planDir, 'index.html'), '<!doctype html><title>Checkout Plan</title>');
     await fs.writeFile(path.join(planDir, 'codemap.json'), JSON.stringify({ ...cm, project: { ...cm.project, name: 'Checkout v2' } }));
+    await fs.writeFile(path.join(multiPlanA, 'index.html'), '<!doctype html><title>Orders Plan</title>');
+    await fs.writeFile(path.join(multiPlanA, 'codemap.json'), JSON.stringify({ ...cm, project: { ...cm.project, name: 'Orders (Planned)' } }));
+    await fs.writeFile(path.join(multiPlanB, 'index.html'), '<!doctype html><title>Billing Plan</title>');
+    await fs.writeFile(path.join(multiPlanB, 'codemap.json'), JSON.stringify({ ...cm, project: { ...cm.project, name: 'Billing (Planned)' } }));
 
     const res = buildDashboard(smcRoot);
     assert.equal(res.modules, 1);
-    assert.equal(res.plans, 1);
+    assert.equal(res.plans, 3);
     const html = await fs.readFile(res.outFile, 'utf8');
     assert.match(html, /Content-Security-Policy/);
     assert.match(html, /Orders Module/);
     assert.match(html, /Checkout v2/);
+    assert.match(html, /Orders \(Planned\)/);
+    assert.match(html, /Billing \(Planned\)/);
     assert.match(html, /modules\/orders\/index\.html/);
     assert.match(html, /plans\/checkout-v2\/index\.html/);
+    assert.match(html, /plans\/q2-revamp\/orders\/index\.html/);
+    assert.match(html, /plans\/q2-revamp\/billing\/index\.html/);
     assert.doesNotMatch(html, /\.innerHTML\s*=/);
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });

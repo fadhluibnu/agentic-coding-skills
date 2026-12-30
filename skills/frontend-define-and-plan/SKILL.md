@@ -86,9 +86,12 @@ Run in this order. Do not reorder, merge, or skip stages on your own.
 
 ### Codemap Option (`with-codemap` vs `without-codemap`)
 
-- **`with-codemap`:** runs at two points during planning (strictly read-only, zero API testing):
-  1. **AS-IS context (before drafting `01-spec.md`):** check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and `.show-my-code/modules/<module-slug>/codemap.json` for any module touched by the frontend feature or refactor. Read existing maps as architectural context; if missing or stale, offer/run the `show-my-code` skill (Single Module Mode or Overview Mode, `--no-video`).
-  2. **TO-BE Blueprint (at the end of Stage 3, before `01-spec.md` approval):** run the `show-my-code` skill in **Planned Blueprint Mode** (`--no-video`), writing to `.show-my-code/plans/<initiative>/` (separate from AS-IS maps) with `nodes[].apis` (traced strictly from the recorded Postman `.json` / Markdown `.md` API docs — zero live probing) and `nodes[].functions` (`name`, `file`, `params`, `returns`, `logic`, `calls`, plus `participants` & `sequence` with `branch` for core/branching flows) so the user can visually verify planned UI components, client state, API contracts, and chronological Activity + Sequence logic before approving `01-spec.md` and writing `04-plan.md`.
+- **`with-codemap`:** runs at two points during planning (strictly read-only, zero API testing) and **always maps per module** whenever an initiative touches 2+ modules:
+  1. **AS-IS context (before drafting `01-spec.md`):** check `.show-my-code/codemap.json` (Level 1 overview), `.show-my-code/modules/INDEX.md`, and **each affected module's** `.show-my-code/modules/<module-slug>/codemap.json`. Read existing maps as architectural context; if missing or stale, offer/run the `show-my-code` skill **one module at a time** (Single Module Mode, `--no-video`, or Batch Mode for 5+ modules; never merge multiple modules into one codemap).
+  2. **TO-BE Blueprint (at the end of Stage 3, before `01-spec.md` approval):** run the `show-my-code` skill in **Planned Blueprint Mode** (`--no-video`), keeping planned blueprints separate from AS-IS maps:
+     - **Single-module initiative:** write to `.show-my-code/plans/<initiative>/`.
+     - **Multi-module initiative (2+ modules):** **create one dedicated TO-BE blueprint per affected module** at `.show-my-code/plans/<initiative>/<module-slug>/` — **never** combine multiple modules into one `codemap.json`. Each per-module blueprint carries its own internal UI/state/service nodes (max 12), `nodes[].apis` (traced strictly from the recorded Postman `.json` / Markdown `.md` API docs — zero live probing), and `nodes[].functions` (`name`, `file`, `params`, `returns`, `logic`, `calls`, plus `participants` & `sequence` with `branch` and `why`/`input`/`output` data traces). Optionally, `.show-my-code/plans/<initiative>/` may hold only a thin cross-module overview (1 node per module) when cross-module flows need visualizing, while every module's internal detail lives in its own `<module-slug>/` folder.
+     - Record the affected module slugs in `STATUS.md` (`Modules: <slug1>, <slug2>, ...`) and point the user to `<repo>/.show-my-code/dashboard.html` to inspect every planned module map before approving `01-spec.md`.
   - If Playwright/Chromium setup is missing, ask before running setup or continue without blocking planning.
 - **`without-codemap`:** do not read, create, or invoke `show-my-code` during planning or build.
 - **Switching `Codemap` mid-initiative:** Requires explicit user approval; append a row to `Decisions` and update `Codemap:` in `STATUS.md`.
@@ -113,7 +116,7 @@ Create it at the start of stage 1 and update it **before ending every reply that
 ```markdown
 # Initiative: <name>
 
-Slug: <initiative> · Workflow: frontend · Type: <feature | refactor> · Integration: <mock-only | api-integrated> · Track: <with-scenario | without-scenario> · Codemap: <with-codemap | without-codemap> · API docs: <path(s) | existing codebase (no contract change) | none (mock-only slicing)> · Started: <date> · Last updated: <date>
+Slug: <initiative> · Workflow: frontend · Type: <feature | refactor> · Integration: <mock-only | api-integrated> · Track: <with-scenario | without-scenario> · Codemap: <with-codemap | without-codemap> · Modules: <module-slug(s) or single> · API docs: <path(s) | existing codebase (no contract change) | none (mock-only slicing)> · Started: <date> · Last updated: <date>
 
 ## Stage status
 
@@ -193,11 +196,12 @@ Set all active stages to `approved` (on `without-scenario`, stage 5 stays `not a
 - Potentially dynamic data (dropdown options, categories, counters, statuses) planned as hardcoded constants in `api-integrated` mode instead of logged in Open Questions
 - A plan transitioning from `mock-only` to `api-integrated` missing an explicit task to remove production mock data
 - Continuation prompt missing `Workflow: frontend`, `Type`, `Integration`, `Track`, `Codemap`, or `API docs`
+- On `with-codemap` with 2+ modules: collapsing multiple modules into a single combined `codemap.json` instead of generating one blueprint per module under `.show-my-code/plans/<initiative>/<module-slug>/`
 
 ## Verification
 
-- [ ] `STATUS.md` exists with `Workflow: frontend`, `Type`, `Integration`, `Track`, `Codemap`, and exact `API docs:` value
-- [ ] On `with-codemap`, AS-IS maps were checked before stage 3 and a TO-BE blueprint (`.show-my-code/plans/<initiative>/`) was generated for user visual verification at stage 3 (or setup-missing fallback recorded)
+- [ ] `STATUS.md` exists with `Workflow: frontend`, `Type`, `Integration`, `Track`, `Codemap`, `Modules`, and exact `API docs:` value
+- [ ] On `with-codemap`, AS-IS maps were checked per module before stage 3 and TO-BE blueprint(s) were generated at `.show-my-code/plans/<initiative>/` (single module) or **one per module** at `.show-my-code/plans/<initiative>/<module-slug>/` (2+ modules, linked from `.show-my-code/dashboard.html`) for user visual verification at stage 3 (or setup-missing fallback recorded)
 - [ ] Every setup parameter omitted from the user's prompt was confirmed via the host agent's structured question tool (or plain-text one-at-a-time fallback if unavailable)
 - [ ] On `api-integrated`: all API endpoints, DTOs, and error shapes in `01-spec.md` trace strictly to Postman `.json`/`.md` docs (or `existing codebase (no contract change)` on `Type: refactor`), and **Dynamic API Data** is separated from **Pure UI Constants** (and transitions from `mock-only` to `api-integrated` include a task to remove production mocks)
 - [ ] Zero manual API calls, HTTP probes, or API test runs were executed during planning
